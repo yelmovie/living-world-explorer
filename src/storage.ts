@@ -64,7 +64,10 @@ export function restoreSettings(raw:unknown):State['settings']{
  s.effectVolume=typeof v.effectVolume==='number'&&Number.isFinite(v.effectVolume)?Math.max(0,Math.min(100,v.effectVolume)):base.effectVolume;
  // 2026-11-19: sound used to start off. A save from that time (no audioDefaults mark) is switched on once, and because the music
  // scale became louder with the same change its old slider value never starts above the new default. After that the learner's own switches are kept.
- if(v.audioDefaults!==2){s.bgmVolume=Math.min(s.bgmVolume,base.bgmVolume);return s;}
+ // 2026-12-06: the music slider started at 30 until 12-05. A save still at exactly 30 was never moved, so it takes the new default once;
+ // the mark becomes 3 with the next save, and a 30 chosen after that is kept.
+ if(v.audioDefaults!==3&&v.bgmVolume===30)s.bgmVolume=base.bgmVolume;
+ if(v.audioDefaults!==2&&v.audioDefaults!==3){s.bgmVolume=Math.min(s.bgmVolume,base.bgmVolume);return s;}
  s.sound=v.sound===true;s.bgm=v.bgm===true;
  s.voice=typeof v.voice==='boolean'?v.voice:s.sound;
  return s;
