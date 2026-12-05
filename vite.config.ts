@@ -17,7 +17,10 @@ function offlinePrecache(): Plugin {
     if (!dir) return;
     const walk = async (sub: string): Promise<string[]> => (await Promise.all((await this.fs.readdir(`${dir}/${sub}`, { withFileTypes: true })).map(e => e.isDirectory() ? walk(`${sub}${e.name}/`) : [sub + e.name]))).flat();
     const isMetadata = (f: string) => f.split('/').some(p => p.startsWith('._') || p === '.DS_Store');
-    const names = (await walk('')).filter(f => !['sw.js', '_headers'].includes(f) && !/^assets\/film\/.*\.mp4$/.test(f) && !isMetadata(f) && !/^assets\/ui\/og-.*\.jpg$/.test(f)).sort();
+    const all = await walk('');
+    // 2026-12-05: a voice line replaced by its loudness-matched -20261205 copy stays in the upload (rights record) but not offline.
+    const superseded = (f: string) => /\.mp3$/.test(f) && all.includes(f.replace(/\.mp3$/, '-20261205.mp3'));
+    const names = all.filter(f => !['sw.js', '_headers'].includes(f) && !/^assets\/film\/.*\.mp4$/.test(f) && !isMetadata(f) && !/^assets\/ui\/og-.*\.jpg$/.test(f) && !superseded(f)).sort();
     const files = await Promise.all(names.map(async f => [f, await hash(await this.fs.readFile(`${dir}/${f}`), 10), ...(/^assets\/(audio\/bgm-[^/]+\.m4a|models\/[^/]+\.glb|(?:model-viewer|core3d|three\.module)-[^/]+\.js)$/.test(f) ? [1] : [])]));
     if (!names.includes('index.html')) throw Error('offline-precache: index.html missing');
     const sw = `${dir}/sw.js`, source = await this.fs.readFile(sw, { encoding: 'utf8' });

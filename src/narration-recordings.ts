@@ -1,4 +1,6 @@
 // Validated character lines (ElevenLabs and earlier local takes); provenance records are bundled with the MP3s.
+// 2026-12-05: the 17 resident lines (M1/M2/M4/M5, -17.1 … -18.6 LUFS) use -20261205 copies at -13.7 … -14.3 like every other line,
+// and toto-culture-15 uses a copy without its 0.8 s lead-in silence. The originals stay next to them.
 // Toto hint and villain lines are found by their exact on-screen text (playVoiceLine).
 export const narrationRecordings:Record<string,{src:string;text:string;speaker:string;duration:number}>={
   "story-1": {
@@ -20,49 +22,49 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 7.39
   },
   "M1-welcome": {
-    "src": "assets/audio/voice/M1-welcome.mp3",
+    "src": "assets/audio/voice/M1-welcome-20261205.mp3",
     "text": "표본실에 불이 켜졌어! 네가 갓 아래에서 찾은 주름, 이제 내 표본 노트에도 그려 넣을 수 있어.",
     "speaker": "solbi",
     "duration": 7.471
   },
   "M1-memory": {
-    "src": "assets/audio/voice/M1-memory.mp3",
+    "src": "assets/audio/voice/M1-memory-20261205.mp3",
     "text": "위에서 보면 갓에 가려져. 그래서 이번엔 버섯을 옆으로 눕혀서, 갓 아래 나란히 난 주름을 그렸지!",
     "speaker": "solbi",
     "duration": 8.438
   },
   "M1-work": {
-    "src": "assets/audio/voice/M1-work.mp3",
+    "src": "assets/audio/voice/M1-work-20261205.mp3",
     "text": "작은 전시를 준비해. 한쪽엔 버섯 그림을, 다른 쪽엔 곰팡이에서 본 가느다란 실 그림을 걸 거야.",
     "speaker": "solbi",
     "duration": 8.281
   },
   "M2-welcome": {
-    "src": "assets/audio/voice/M2-welcome.mp3",
+    "src": "assets/audio/voice/M2-welcome-20261205.mp3",
     "text": "찰랑! 관찰소 문이 다시 열렸어. 네가 남긴 두 장면을 나란히 걸어 두려고 해.",
     "speaker": "yeoul",
     "duration": 6.269
   },
   "M2-memory-edge": {
-    "src": "assets/audio/voice/M2-memory-edge.mp3",
+    "src": "assets/audio/voice/M2-memory-edge-20261205.mp3",
     "text": "물가 가까이에서 떴지! 네 기록을 보고 같은 곳에서 물을 떠서 관찰해 보려고 해.",
     "speaker": "yeoul",
     "duration": 6.034
   },
   "M2-memory-plant": {
-    "src": "assets/audio/voice/M2-memory-plant.mp3",
+    "src": "assets/audio/voice/M2-memory-plant-20261205.mp3",
     "text": "물풀 가까이에서 떴지! 네 기록을 보고 같은 곳에서 물을 떠서 관찰해 보려고 해.",
     "speaker": "yeoul",
     "duration": 6.034
   },
   "M2-memory": {
-    "src": "assets/audio/voice/M2-memory.mp3",
+    "src": "assets/audio/voice/M2-memory-20261205.mp3",
     "text": "네 한 방울 기록을 펼쳐 봤어. 두 장면 속에서 짚신벌레가 있던 자리가 달라졌더라!",
     "speaker": "yeoul",
     "duration": 6.687
   },
   "M2-work": {
-    "src": "assets/audio/voice/M2-work.mp3",
+    "src": "assets/audio/voice/M2-work-20261205.mp3",
     "text": "물가의 작은 전시대를 닦고 있어. 친구들이 같은 짚신벌레의 두 순간을 비교해 볼 수 있게!",
     "speaker": "yeoul",
     "duration": 6.844
@@ -86,55 +88,55 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 7.47
   },
   "M4-welcome": {
-    "src": "assets/audio/voice/M4-welcome.mp3",
+    "src": "assets/audio/voice/M4-welcome-20261205.mp3",
     "text": "마을 정원에 다시 불이 들어왔어! 네가 살펴본 그 낙엽 자리로 나도 돌아왔지.",
     "speaker": "bamtol",
     "duration": 6.844
   },
   "M4-memory": {
-    "src": "assets/audio/voice/M4-memory.mp3",
+    "src": "assets/audio/voice/M4-memory-20261205.mp3",
     "text": "낙엽 모습이 달라졌지? 우리가 조사한 자료에는 균류와 세균이 낙엽을 분해하는 데 관여한다고 적혀 있어.",
     "speaker": "bamtol",
     "duration": 8.829
   },
   "M4-work": {
-    "src": "assets/audio/voice/M4-work.mp3",
+    "src": "assets/audio/voice/M4-work-20261205.mp3",
     "text": "같은 자리에서 낙엽 그림을 한 장씩 그려. 다음에 온 친구들도 어제와 오늘을 비교할 수 있게 말이야.",
     "speaker": "bamtol",
     "duration": 7.889
   },
   "M5-welcome": {
-    "src": "assets/audio/voice/M5-welcome.mp3",
+    "src": "assets/audio/voice/M5-welcome-20261205.mp3",
     "text": "빵 굽는 냄새 나지? 네가 생물의 작용을 이어 준 덕분에 작업실 첫 반죽이 부풀었어!",
     "speaker": "bori",
     "duration": 6.113
   },
   "M5-memory-bread": {
-    "src": "assets/audio/voice/M5-memory-bread.mp3",
+    "src": "assets/audio/voice/M5-memory-bread-20261205.mp3",
     "text": "빵 반죽 카드였지! 효모가 만든 기체가 반죽을 부풀린다는 걸 손님들에게도 들려줄게.",
     "speaker": "bori",
     "duration": 6.531
   },
   "M5-memory-yogurt": {
-    "src": "assets/audio/voice/M5-memory-yogurt.mp3",
+    "src": "assets/audio/voice/M5-memory-yogurt-20261205.mp3",
     "text": "요구르트 카드였지! 유산균의 도움으로 우유를 요구르트로 만든다는 네 설명을 이웃들에게도 들려줄게.",
     "speaker": "bori",
     "duration": 7.236
   },
   "M5-memory-leaf": {
-    "src": "assets/audio/voice/M5-memory-leaf.mp3",
+    "src": "assets/audio/voice/M5-memory-leaf-20261205.mp3",
     "text": "낙엽 분해 카드였지! 낙엽을 분해하는 생물의 도움으로 퇴비를 만들 수 있다는 이야기를 정원에도 전할게.",
     "speaker": "bori",
     "duration": 7.236
   },
   "M5-memory": {
-    "src": "assets/audio/voice/M5-memory.mp3",
+    "src": "assets/audio/voice/M5-memory-20261205.mp3",
     "text": "재료가 어떻게 달라졌는지, 그때 어떤 생물이 도왔는지 소개하는 카드였지. 우리 작업실에 딱이야!",
     "speaker": "bori",
     "duration": 7.236
   },
   "M5-work": {
-    "src": "assets/audio/voice/M5-work.mp3",
+    "src": "assets/audio/voice/M5-work-20261205.mp3",
     "text": "첫 빵은 이웃들과 나눌 거야. 빵 옆에는 효모가 만든 기체가 반죽을 부풀렸다는 작은 안내판도 놓을래.",
     "speaker": "bori",
     "duration": 8.124
@@ -1280,10 +1282,10 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 10.971429
   },
   "toto-culture-15": {
-    "src": "assets/audio/voice/toto/toto-culture-15.mp3",
+    "src": "assets/audio/voice/toto/toto-culture-15-20261205.mp3",
     "text": "이번에 고른 화분 흙·연못 물·먹다 남은 빵 접시를 빈 접시와 비교해 봐. 흙 이외의 접시에도 무리가 있니?",
     "speaker": "toto",
-    "duration": 9.795918
+    "duration": 8.98
   },
   "toto-culture-16": {
     "src": "assets/audio/voice/toto/toto-culture-16.mp3",

@@ -31,7 +31,7 @@ type Source=Node&{buffer:unknown;playbackRate:{value:number};start:ReturnType<ty
 describe('발자국 소리와 출력 리미터',()=>{
  const listeners=new Map<string,()=>void>();
  let nodes:Node[],sources:Source[],hidden:{value:boolean};
- const param=(value=1):Param=>{const p={value,setTargetAtTime:vi.fn((v:number)=>{p.value=v;}),setValueAtTime:vi.fn((v:number)=>{p.value=v;})};return p;};
+ const param=(value=1):Param=>{const p={value,setTargetAtTime:vi.fn((v:number)=>{p.value=v;}),setValueAtTime:vi.fn((v:number)=>{p.value=v;}),cancelScheduledValues:vi.fn()};return p;};
  const node=(kind:string):Node=>{const n:Node={kind,gain:param(),to:[],connect:(next:unknown)=>{n.to.push(next);return next;},disconnect:vi.fn()};nodes.push(n);return n;};
  const start=async(settings:{sound:boolean;voice?:boolean;bgm?:boolean;bgmVolume?:number}={sound:true,voice:true,bgm:false},compressor=true)=>{
   const destination={kind:'destination'};
@@ -57,7 +57,7 @@ describe('발자국 소리와 출력 리미터',()=>{
  const level=(s:Source)=>s.to[0] as Node;
 
  it('배경 음악·효과음·전투음이 모두 리미터 하나를 거쳐 나가고, 평소 크기는 그대로다',async()=>{
-  const {a,destination}=await start({sound:true,voice:true,bgm:true,bgmVolume:30});
+  const {a,destination}=await start({sound:true,voice:true,bgm:true,bgmVolume:64});
   const limiter=nodes.find(n=>n.kind==='limiter') as Node&Record<'threshold'|'knee'|'ratio'|'attack'|'release',Param>;
   const [music,effects,fight,trim]=nodes.filter(n=>n.kind==='gain');
   for(const bus of [music,effects,fight])expect(bus.to).toEqual([limiter]);
@@ -67,7 +67,7 @@ describe('발자국 소리와 출력 리미터',()=>{
   // The compressor's own make-up gain is (full-range gain)^-0.6; the trim takes exactly that back out.
   const fullRangeDb=-1+(0-(-1))/20;
   expect(20*Math.log10(trim.gain.value)).toBeCloseTo(.6*fullRangeDb,6);
-  expect(music.gain.value).toBeCloseTo(.3*.93);expect(effects.gain.value).toBe(.5);expect(fight.gain.value).toBe(.5);
+  expect(music.gain.value).toBeCloseTo(.64);expect(effects.gain.value).toBe(.5);expect(fight.gain.value).toBe(.5);
   a.disposeAudio();
  });
  it('리미터를 만들 수 없는 브라우저에서는 예전처럼 바로 출력한다',async()=>{
@@ -90,7 +90,7 @@ describe('발자국 소리와 출력 리미터',()=>{
    // Music at the default level is .279; the two files differ by 3.7 dB, so their levels do too.
   }
   for(const value of levels){expect(value).toBeGreaterThanOrEqual(.12);expect(value).toBeLessThan(.279);}
-  expect(levels.slice(0,2)).toEqual([.17,.26]);
+  expect(levels.slice(0,2)).toEqual([.18,.18]);
   expect(new Set(sources.map(s=>s.playbackRate.value)).size).toBeGreaterThan(1);
   a.disposeAudio();
  });
@@ -121,8 +121,8 @@ describe('발자국 소리와 출력 리미터',()=>{
  it('대사가 나오는 동안에는 절반 크기로 낸다',async()=>{
   const {a}=await start();
   expect(a.playNarration('M1')).toBe(true);a.playStep();
-  expect(level(sources[0]).gain.value).toBeCloseTo(.17*.5);
-  a.stopNarration();a.playStep();expect(level(sources[1]).gain.value).toBeCloseTo(.26);
+  expect(level(sources[0]).gain.value).toBeCloseTo(.18*.5);
+  a.stopNarration();a.playStep();expect(level(sources[1]).gain.value).toBeCloseTo(.18);
   a.disposeAudio();
  });
  it('효과음을 끄거나 탭을 숨기면 내지 않고, 울리던 발소리도 멈춘다',async()=>{
@@ -139,11 +139,11 @@ describe('발자국 소리와 출력 리미터',()=>{
   const {a,settings}=await start({sound:true,voice:true,bgm:true,bgmVolume:30,effectVolume:100} as never);
   const [music,effects,fight]=nodes.filter(n=>n.kind==='gain');
   expect(effects.gain.value).toBe(.5);expect(fight.gain.value).toBe(.5);
-  a.playStep();expect(level(sources[0]).gain.value).toBeCloseTo(.17);
+  a.playStep();expect(level(sources[0]).gain.value).toBeCloseTo(.18);
   const musicBefore=music.gain.value;
   a.syncAudio({...settings,effectVolume:40} as never);
   expect(effects.gain.value).toBeCloseTo(.2);expect(fight.gain.value).toBeCloseTo(.2);
-  a.playStep();expect(level(sources.at(-1)!).gain.value).toBeCloseTo(.26*.4);
+  a.playStep();expect(level(sources.at(-1)!).gain.value).toBeCloseTo(.18*.4);
   a.playEffect('map-hit-1');expect(fight.gain.value).toBeCloseTo(.2);
   a.playNarration('M1');a.playEffect('hint');expect(effects.gain.value).toBeCloseTo(.2*.3);a.playEffect('map-hit-2');expect(fight.gain.value).toBeCloseTo(.2*.8);
   a.stopNarration();a.syncAudio({...settings,effectVolume:0} as never);expect(effects.gain.value).toBe(0);expect(fight.gain.value).toBe(0);
@@ -153,6 +153,14 @@ describe('발자국 소리와 출력 리미터',()=>{
  it('효과음 크기 값이 없으면 100%로 본다',async()=>{
   const {a}=await start({sound:true,voice:true,bgm:false});
   const [,effects,fight]=nodes.filter(n=>n.kind==='gain');expect(effects.gain.value).toBe(.5);expect(fight.gain.value).toBe(.5);
+  a.disposeAudio();
+ });
+ it('같은 효과음을 연타하면 앞 소리를 끊고 다시 낸다(쌓이지 않음). 다른 전투음은 겹쳐 난다',async()=>{
+  const {a}=await start({sound:true,voice:true,bgm:false});
+  for(let i=0;i<4;i++)await Promise.resolve();
+  a.playEffect('map-hit-1');a.playEffect('map-hit-1');const hits=sources.filter(s=>s.buffer);
+  expect(hits).toHaveLength(2);expect(hits[0].stop).toHaveBeenCalledOnce();expect(hits[1].stop).not.toHaveBeenCalled();
+  a.playEffect('map-hit-2');expect(hits[1].stop).not.toHaveBeenCalled();
   a.disposeAudio();
  });
  it('첫 입력 전에는 내지 않는다',async()=>{

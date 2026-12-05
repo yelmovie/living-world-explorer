@@ -28,7 +28,7 @@ import {iconButton,reward,stageBadge,habits,habitEarned,canDoLines} from './expe
 import {mapNodes,MAP_WIDTH,MAP_HEIGHT,mapSpawn,mapAssets} from './mapData';
 import {openSettings} from './settings';
 import {settingsContent} from './settingsContent';
-import {syncAudio,playEffect,toggleMasterSound,anySound,setMusicTrack,playNarration,playVoiceLine,voiceDialog,stopNarration} from './audio';
+import {syncAudio,playEffect,toggleMasterSound,anySound,setMusicTrack,setMusicFocus,narrationPlaying,playNarration,playVoiceLine,voiceDialog,stopNarration} from './audio';
 import {showConcept} from './concepts';
 import {showFilm} from './film';
 import {startRun} from './inquiry-runs';
@@ -367,7 +367,8 @@ function map(ctx:Context){
  // so the villains, the walk and the all-villains finale wait until it is put away. Leaving the map first just fills the slot.
  function awardCard(index:number){
   void winRewardCard(index,{delay:reduced()?520:760,hits:()=>ctx.attempt.mapHits,
-   state:()=>disposed?'gone':document.hidden||document.querySelector('dialog[open]')?'wait':'open',
+   // 2026-12-05: the card also waits for the villain's exit line, so its chimes never talk over a voice (3 hits → exit line → card).
+   state:()=>disposed?'gone':document.hidden||document.querySelector('dialog[open]')||narrationPlaying()?'wait':'open',
    origin:()=>{const spot=camera.querySelector(`[data-encounter="${stageIds[index]}"]`)?.getClientRects()[0];return spot?{x:spot.left,y:spot.top-30}:undefined;}});
  }
  const encounterFrame=(hero:typeof position,ally:typeof companion)=>encounters.update({
@@ -488,6 +489,7 @@ app.dataset.route=a.route;
 document.documentElement.classList.toggle('large-text',state.settings.large);
 document.documentElement.classList.toggle('reduced',reducedMotion(state.settings.reduced));
 setMusicTrack(a.route==='results'?'ending':'main');
+setMusicFocus(!['main','nature-map'].includes(a.route));
 syncAudio(state.settings);
  const header=el('header','toolbar');
  const left=el('div','toolbar-group');

@@ -14,14 +14,16 @@ const effectFile = (name: EffectName) => /^(map|card)-/.test(name) ? `assets/aud
 const layered = new Set<EffectName>(['map-hit-1','map-hit-2','map-finish','map-exit','card-whoosh','card-reveal','card-epic','card-slot','card-complete']);
 export type MusicTrack = 'main'|'ending';
 const tracks: Record<MusicTrack, string> = {main: 'assets/audio/bgm-main-theme.m4a', ending: 'assets/audio/bgm-ending-theme.m4a'};
-// 2026-11-19 levels, relative to the character lines (plain <audio> at 1.0, files about -16.5 LUFS). Music files are -16 LUFS,
-// so the default 30% slider gives .28 (about 11 dB under a line); the effects keep their old balance against the music and stay under a line.
-// Before this the music ran at .03 and the effects at .06, about 19 dB too quiet next to the voices. Measured in docs/AUDIO-FIX-20261119.md.
-const MUSIC_MAX_GAIN = .93;
+// 2026-12-05 mix standard (_shared/AUDIO-MIX-STANDARD-20261205.md, earshot levels in docs/reviews/AUDIO-20261205.md).
+// Character lines play as plain <audio> at 1.0 (files -13.4 … -14.3 LUFS). Both music files are -16.0 LUFS, so the default 64% slider
+// puts the map music at -19.9 (6.3 LU under a line), activity and reading screens ×.85 at -21.3 (7.7 LU), and any screen under a line
+// ×.72 at -22.7 (9.1 LU). A story film with sound rests the music; every change glides over about 0.25 s (MUSIC_GLIDE).
+const MUSIC_MAX_GAIN = 1;
 const EFFECT_GAIN = .5;
-// Character lines and story films duck the music instead of stopping it (neither film has the theme mixed into its own sound).
-const NARRATION_DUCK = .25;
-const FILM_DUCK = .45;
+const NARRATION_DUCK = .72;
+const FOCUS_LEVEL = .85;
+const MUSIC_GLIDE = .08;
+const MUSIC_FADE_MS = 280;
 // The map finale opens on the victory jingle, so its ending theme rises over this long instead of starting at full level.
 const FINALE_RISE = 2.6;
 // 2026-11-19 second pass: one limiter in front of the speakers. The music's peak (.26 at the default level) plus a loud cue (capture .9)
@@ -33,16 +35,24 @@ const LIMIT_TRIM = 10 ** (.6 * LIMIT_DB * (1 - 1 / LIMIT_RATIO) / 20);
 // Map footsteps (CC0, sources.json stepEffects): the loudest 100 ms of both files lands near -30 dB, about 3 dB under the music's
 // everyday level (-26.6 dB) and well under every other cue. A character line halves them.
 const stepFiles = ['assets/audio/sfx/step-01.mp3', 'assets/audio/sfx/step-02.mp3'];
-const STEP_LEVEL = [.17, .26];
+// 2026-12-05: both files measure the same K-weighted level (-16.8 LUFS over their loudest 100 ms), so both get the shared .18.
+const STEP_LEVEL = [.18, .18];
 const STEP_DUCK = .5;
 const STEP_RATE_SPREAD = .06;
-let settings: AudioSettings = {sound: false, bgm: false, bgmVolume: 35};
+let settings: AudioSettings = {sound: false, bgm: false, bgmVolume: 64};
 // 2026-11-20 effect volume slider (0-100, default 100): multiplies every effect bus and the footsteps, so 100 keeps the levels above unchanged.
 function effectScale() {const v = settings.effectVolume;return Number.isFinite(v) ? Math.max(0, Math.min(100, v!)) / 100 : 1;}
-function effectBusLevels() {
-  const scale = EFFECT_GAIN * effectScale();
-  if (effectGain) effectGain.gain.value = scale * (narration ? .3 : 1);
-  if (combatGain) combatGain.gain.value = scale * (narration ? .8 : 1);
+const busTarget = new WeakMap<GainNode, number>();
+/** The duck under a line glides like the music does while cues sound. `idle`: nothing is sounding, so the level is set outright —
+ * Chrome does not run a glide on a bus with no input, and the first cue after a line would otherwise swell up from the ducked level. */
+function effectBusLevels(idle = false) {
+  const scale = EFFECT_GAIN * effectScale(), now = context?.currentTime ?? 0;
+  for (const [bus, duck] of [[effectGain, .3], [combatGain, .8]] as const) if (bus) {
+    const target = scale * (narration ? duck : 1);
+    if (!idle && busTarget.get(bus) === target) continue;
+    busTarget.set(bus, target);bus.gain.cancelScheduledValues(now);
+    if (idle) bus.gain.setValueAtTime(target, now);else bus.gain.setTargetAtTime(target, now, MUSIC_GLIDE);
+  }
 }
 let context: AudioContext | undefined;
 let musicGain: GainNode | undefined;
@@ -58,19 +68,22 @@ let unlocked = false;
 let explicitQuiet = false;
 let installed = false;
 let track: MusicTrack = 'main';
+let focus = false;
+let pauseTimer: ReturnType<typeof setTimeout> | undefined;
 let film: {track:MusicTrack;playing:boolean;voiced:boolean} | undefined;
 let music: HTMLAudioElement | undefined;
 let musicTrack: MusicTrack | undefined;
 let finaleSince: number | undefined;
 const effectVoices = new Set<AudioScheduledSourceNode>();
-// 2026-11-10: per-file level so short CC0 samples sit within about ±3 dB of each other (measured mean volume: run -9 dB … page-turn -28 dB).
-const effectLevel: Partial<Record<EffectName, number>> = {run:.4,success:.55,retry:.75,hint:.75,'core-wake':.85,water:1.2,'pipette-drop':1.8,capture:1.8,'page-turn':2.2,
-  // 2026-11-19: the two softest cues sat under the music at its new level, so they come up to the quiet end of the others.
-  focus:1.9,sparkle:2,
-  // Map cues (library loudness: swing/exit/victory about -18 LUFS, hits -20, hurt -24, heavy hit -28). The appear pop stays soft.
-  'map-swing':.75,'map-hit-1':1.1,'map-hit-2':1.1,'map-finish':2,'map-exit':.8,'map-hurt':1.3,'map-appear':.7,'map-victory':.8,
-  // Card cues (library loudness: reveal/epic/complete about -18 LUFS, whoosh and slot -21 to -22).
-  'card-whoosh':.9,'card-reveal':.8,'card-epic':.8,'card-slot':1.1,'card-complete':.8};
+// The last take of each cue: the same cue again restarts it instead of stacking on top (fast taps on a hit, a chime).
+const lastTake = new Map<EffectName, AudioScheduledSourceNode>();
+// 2026-12-05 (earshot, K-weighted loudest 100 ms × EFFECT_GAIN × this level): activity cues -15 … -17.8, map cues -14.5 … -17.6,
+// card cues -14.5 … -17 LUFS, so each kind sits within ±2 LU of its middle and above the music's everyday level. Every sample peaks
+// at -1.5 dBTP or lower; focus, page-turn, sparkle, hint, click and the heavy hit are held there by their peaks. The click is a 10 ms tick.
+const effectLevel: Partial<Record<EffectName, number>> = {click:1.68,run:.32,success:.53,retry:1.48,hint:1.66,'core-wake':.88,water:1.67,'pipette-drop':1.89,capture:1.61,'page-turn':2.46,
+  focus:2.55,sparkle:2.49,snap:1.39,
+  'map-swing':.93,'map-hit-1':1.37,'map-hit-2':1.33,'map-finish':2.38,'map-exit':.86,'map-hurt':1.85,'map-appear':1.22,'map-victory':1.46,
+  'card-whoosh':1.08,'card-reveal':1.38,'card-epic':.88,'card-slot':1.11,'card-complete':1.16};
 const samples=new Map<EffectName,AudioBuffer>();
 let samplesRequested=false;let lastEffect=0;
 let observer: MutationObserver | undefined;
@@ -87,8 +100,10 @@ function clearNarration(){
 }
 export function stopNarration(owner?:(state:NarrationState)=>void){if(owner&&narrationState!==owner)return;clearNarration();sync();}
 export function narrationEnabled(){return settings.voice??settings.sound;}
+/** A character line is loading or playing (a reward card waits for it). */
+export function narrationPlaying(){return !!narration;}
 export function playNarration(id:string,onState?:(state:NarrationState)=>void):boolean{
- if(!narrationEnabled()||document.hidden||explicitQuiet)return false;
+ if(!narrationEnabled()||document.hidden||explicitQuiet||filmOpen())return false;
  clearNarration();
  const key=/^M[1-5]$/.test(id)?id+'-welcome':id,recording=narrationRecordings[key];
  // Unknown IDs must not create broken requests or leave the previous line playing.
@@ -153,11 +168,21 @@ function stopVoices(voices: Set<AudioScheduledSourceNode>) {
   for (const voice of voices) {try { voice.stop(); } catch { /* Already stopped. */ }}
   voices.clear();
 }
-// Only a concept video silences BGM; story films play over it, and settings keep it so the volume slider can be heard.
+// A concept video silences BGM; a story film with sound rests it too (scoreStoryFilm), and settings keep it so the slider can be heard.
 // The map finale (muted film) plays the ending theme while it is open and hands back to the main theme when it closes.
 function quiet() {return explicitQuiet || document.hidden || !!document.querySelector('dialog[open]:not(.map-finale-dialog) video:not(.film-video)');}
+// No character line while a film or concept video with its own voice is open (the map finale film is muted).
+function filmOpen() {return !!document.querySelector('dialog[open]:not(.map-finale-dialog) video');}
 function mapFinale() {return !!document.querySelector('dialog.map-finale-dialog[open]');}
-function stopMusic() {music?.pause();}
+/** Fades the music out over about 0.25 s, then pauses it; `now` (tab hidden, teardown) pauses at once. */
+function stopMusic(now = false) {
+  const element = music, ctx = context, gain = musicGain;
+  if (!element || element.paused) {if (pauseTimer && now) {clearTimeout(pauseTimer);pauseTimer = undefined;}return;}
+  if (now || !ctx || !gain || ctx.state !== 'running') {clearTimeout(pauseTimer);pauseTimer = undefined;element.pause();return;}
+  if (pauseTimer) return;
+  gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setTargetAtTime(0, ctx.currentTime, MUSIC_GLIDE);
+  pauseTimer = setTimeout(() => {pauseTimer = undefined;if (music === element) {element.pause();sync();}}, MUSIC_FADE_MS);
+}
 function voice(frequency: number, duration: number, destination: GainNode, voices: Set<AudioScheduledSourceNode>, start: number, type: OscillatorType = 'sine') {
   const ctx = context;
   if (!ctx || !frequency) return;
@@ -187,19 +212,26 @@ function musicElement(ctx: AudioContext) {
 }
 function sync() {
   if (!settings.sound || document.hidden || explicitQuiet) {stopVoices(effectVoices);stopStep();}
-  if (!narrationEnabled() || document.hidden || explicitQuiet) clearNarration();
+  if (!narrationEnabled() || document.hidden || explicitQuiet || filmOpen()) clearNarration();
+  effectBusLevels();
   const finale = mapFinale();
   if (!finale) finaleSince = undefined;
-  if (!settings.bgm || !unlocked || quiet() || (film && !film.playing)) {stopMusic();return;}
+  // A muted story film (character voice off) keeps the music at its usual level: there is nothing to talk over.
+  if (!settings.bgm || !unlocked || quiet() || (film && (!film.playing || film.voiced))) {stopMusic(document.hidden || explicitQuiet);return;}
   const ctx = engine();
   if (!ctx || !musicGain) return;
-  const volume = Number.isFinite(settings.bgmVolume) ? Math.max(0, Math.min(100, settings.bgmVolume!)) / 100 : .35;
-  if (finale && finaleSince === undefined) {finaleSince = ctx.currentTime;musicGain.gain.setValueAtTime(0, ctx.currentTime);}
-  const rising = finaleSince !== undefined && ctx.currentTime - finaleSince < FINALE_RISE;
-  musicGain.gain.setTargetAtTime(volume * MUSIC_MAX_GAIN * (film?.voiced ? FILM_DUCK : narration ? NARRATION_DUCK : 1), ctx.currentTime, rising ? .8 : narration ? .08 : .25);
   const element = musicElement(ctx);
-  if (!element) return;
   const desiredTrack = finale ? 'ending' : film?.track ?? track;
+  // Switching between the main and ending themes fades the old one out first; the pause hands back to sync().
+  if (element && musicTrack !== undefined && musicTrack !== desiredTrack && !element.paused) {stopMusic();return;}
+  clearTimeout(pauseTimer);pauseTimer = undefined;
+  const volume = Number.isFinite(settings.bgmVolume) ? Math.max(0, Math.min(100, settings.bgmVolume!)) / 100 : .64;
+  if (finale && finaleSince === undefined) {finaleSince = ctx.currentTime;musicGain.gain.cancelScheduledValues(ctx.currentTime);musicGain.gain.setValueAtTime(0, ctx.currentTime);}
+  // Music that is not playing yet starts from silence and rises like every other change.
+  if (element?.paused && finaleSince === undefined) {musicGain.gain.cancelScheduledValues(ctx.currentTime);musicGain.gain.setValueAtTime(0, ctx.currentTime);}
+  const rising = finaleSince !== undefined && ctx.currentTime - finaleSince < FINALE_RISE;
+  musicGain.gain.setTargetAtTime(volume * MUSIC_MAX_GAIN * (narration ? NARRATION_DUCK : focus ? FOCUS_LEVEL : 1), ctx.currentTime, rising ? .8 : MUSIC_GLIDE);
+  if (!element) return;
   if (musicTrack !== desiredTrack) {element.src = tracks[desiredTrack];musicTrack = desiredTrack;}
   const start = () => {if (context === ctx && unlocked && element.paused && settings.bgm && !quiet() && (!film || film.playing)) void element.play().catch(() => {});};
   if (ctx.state === 'suspended') void ctx.resume().then(start).catch(() => {});else start();
@@ -210,7 +242,7 @@ function preloadEffects(){
  stepFiles.forEach((file,i)=>void fetch(file).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer();}).then(data=>ctx.decodeAudioData(data)).then(buffer=>{if(context===ctx)stepSamples[i]=buffer;}).catch(()=>{}));
 }
 function firstGesture() {unlocked = true;if(settings.sound)preloadEffects();sync();}
-function visibility() {if (document.hidden) {stopMusic();stopVoices(effectVoices);stopStep();stopNarration();}else sync();}
+function visibility() {if (document.hidden) {stopMusic(true);stopVoices(effectVoices);stopStep();stopNarration();}else sync();}
 function install() {
   if (installed) return;
   installed = true;
@@ -223,7 +255,9 @@ function install() {
 export function syncAudio(value: AudioSettings) {settings = value;install();if(unlocked&&settings.sound)preloadEffects();effectBusLevels();sync();}
 export function setAudioQuiet(value: boolean) {explicitQuiet = value;sync();}
 export function setMusicTrack(value: MusicTrack) {if (track === value) return;track = value;sync();}
-// A film muted because the character voice is off has nothing to duck under, so the music stays at its usual level.
+/** Activity, report and reading screens: the music sits a little lower than on the title and the map. */
+export function setMusicFocus(value: boolean) {if (focus === value) return;focus = value;sync();}
+// A film with sound rests the music while it plays (2026-12-05 mix standard); a film muted because the character voice is off keeps it.
 export function scoreStoryFilm(video: HTMLVideoElement, theme: MusicTrack, voiced = true) {
   const session = {track: theme, playing: false, voiced};
   film = session;
@@ -255,7 +289,7 @@ export function playEffect(name: EffectName = 'click') {
   const frequencies = motifs[name];
   const play = () => {
     if (context !== ctx || !effectGain || !settings.sound || document.hidden || explicitQuiet) return;
-    effectBusLevels();
+    effectBusLevels(effectVoices.size === 0);
     const combat = name.startsWith('map-') && combatGain, bus = combat || effectGain;
     const buffer=samples.get(name);
     if(buffer){const source=ctx.createBufferSource();
@@ -263,8 +297,10 @@ export function playEffect(name: EffectName = 'click') {
     const level=ctx.createGain();
     level.gain.value=effectLevel[name]??1;
     source.connect(level).connect(bus);
+    const previous=lastTake.get(name);if(previous){try{previous.stop();}catch{/* Already stopped. */}}
+    lastTake.set(name,source);
     effectVoices.add(source);
-    source.onended=()=>{effectVoices.delete(source);
+    source.onended=()=>{effectVoices.delete(source);if(lastTake.get(name)===source)lastTake.delete(name);
     source.disconnect();
     level.disconnect();};
     source.start();
@@ -304,8 +340,8 @@ export function playStep() {
   source.start();
 }
 export function disposeAudio() {
-  stopNarration();stopMusic();stopVoices(effectVoices);stopStep();stepSamples.length = 0;stepCount = 0;
-  observer?.disconnect();observer = undefined;film = undefined;finaleSince = undefined;
+  stopNarration();stopMusic(true);stopVoices(effectVoices);lastTake.clear();stopStep();stepSamples.length = 0;stepCount = 0;
+  observer?.disconnect();observer = undefined;film = undefined;finaleSince = undefined;focus = false;
   document.removeEventListener('pointerdown', firstGesture);
   document.removeEventListener('keydown', firstGesture);
   document.removeEventListener('visibilitychange', visibility);

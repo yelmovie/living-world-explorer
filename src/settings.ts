@@ -38,7 +38,7 @@ export function openSettings(state: State, hooks: SettingsHooks, showTeacherTool
   const storageStatus=paragraph('기록 상태: '+storageMessage,'storage-status');storageStatus.setAttribute('role','status');
   const prefs = state.settings;
   const update = () => {hooks.save();syncAudio(prefs);hooks.updateSound();};
-  const volume = el('input');volume.type='range';volume.min='0';volume.max='100';volume.step='5';volume.value=String(prefs.bgmVolume ?? 35);volume.disabled=!prefs.bgm;volume.setAttribute('aria-label',copy.sound.volume);
+  const volume = el('input');volume.type='range';volume.min='0';volume.max='100';volume.step='5';volume.value=String(prefs.bgmVolume ?? 64);volume.disabled=!prefs.bgm;volume.setAttribute('aria-label',copy.sound.volume);
   const value = el('output','settings-volume',`${volume.value}%`);
   volume.oninput = () => {prefs.bgmVolume=+volume.value;value.textContent=`${volume.value}%`;hooks.save();syncAudio(prefs);};
   // 2026-11-20: effect volume, same row and step as the music slider. 100% is the level the effects always had.

@@ -186,3 +186,13 @@
 |추가 음성42개(모아2·두리1·토토39)|기존 ElevenLabs 유료 Flow 및 기존 Mina·Taek·Aria voice ID. 2026-11-18 Creator 상업 이용 근거 유지. 기존 크레딧만 사용.|`assets/generated/voice-review-20261123.json`. 사람 청취 검증은 완료로 표시하지 않음.|
 
 공통 인증서 커밋 `662ccac`의 사용자 제공 촛농 이미지와 권리 기록을 그대로 유지했다. 새 생성 촛농 후보, 원음 묶음, ASR 모델·환경, 사적 QA 결과는 `public/`·운영 빌드에 넣지 않는다.
+
+## 2026-12-05 · 소리 고도화(크기 맞춘 사본)
+
+새로 생성한 소리는 없다. 기존 파일을 ffmpeg로 크기만 바꾼 사본이며 권리 근거는 원본 그대로다. 원본은 같은 폴더에 그대로 있다.
+
+|파일|원본·권리 근거|바꾼 것|
+|---|---|---|
+|`audio/voice/M1·M2·M4·M5-*-20261205.mp3` 17개|같은 이름의 원본(ElevenLabs 유료 Flow, `voice/elevenlabs-residents-20261112.json`)|고정 이득 +3.9~+6.3 dB와 리미터(-2.5 dBFS)로 -13.7~-14.3 LUFS|
+|`audio/voice/toto/toto-culture-15-20261205.mp3`|원본 `toto-culture-15.mp3`(ElevenLabs, `voice/elevenlabs-voices-20261118.json`)|앞 무음 0.78초만 잘라 냄|
+|`film/intro-20261205.mp4`, `film/final-20261205.mp4`|원본 `intro.mp4`, `final.mp4`(프로젝트 자체 렌더, `docs/VIDEO-KIT-20261115.md`)|화면은 그대로 복사, 소리만 +3.2~3.3 dB와 리미터로 -14.5 LUFS|

@@ -34,7 +34,7 @@ describe('NPC 인사 재생 수명',()=>{
   a.syncAudio({sound:false,voice:true});expect(a.playNarration('M1')).toBe(true);
   expect(clips).toHaveLength(1);expect(a.anySound({sound:false,voice:true})).toBe(true);
  });
- it('다시 듣기는 이전 음성을 중단한다',async()=>{const a=await import('../src/audio');a.syncAudio({sound:true});expect(a.playNarration('M1')).toBe(true);a.playNarration('M2');expect(clips[0].pause).toHaveBeenCalled();expect(clips[1].src).toBe('assets/audio/voice/M2-welcome.mp3');a.stopNarration();expect(clips[1].pause).toHaveBeenCalled();});
+ it('다시 듣기는 이전 음성을 중단한다',async()=>{const a=await import('../src/audio');a.syncAudio({sound:true});expect(a.playNarration('M1')).toBe(true);a.playNarration('M2');expect(clips[0].pause).toHaveBeenCalled();expect(clips[1].src).toBe('assets/audio/voice/M2-welcome-20261205.mp3');a.stopNarration();expect(clips[1].pause).toHaveBeenCalled();});
  it('소리를 끄면 재생 중인 인사를 멈춘다',async()=>{const a=await import('../src/audio');a.syncAudio({sound:true});a.playNarration('M1');a.syncAudio({sound:false});expect(clips[0].paused).toBe(true);});
  it('탭 숨김은 중단하고 다시 보여도 자동 재생하지 않는다',async()=>{const a=await import('../src/audio');a.syncAudio({sound:true});a.playNarration('M4');Object.defineProperty(document,'hidden',{value:true,writable:true});listeners.get('visibilitychange')!();expect(clips[0].paused).toBe(true);Object.defineProperty(document,'hidden',{value:false});listeners.get('visibilitychange')!();expect(clips[0].play).toHaveBeenCalledTimes(1);});
 });
@@ -50,7 +50,8 @@ it('인사 ID는 실제로 있는 검증된 음성 파일을 사용한다',async
  for(const stage of ['M1','M2','M3','M4','M5']){
   expect(a.playNarration(stage+'-welcome')).toBe(true);
   const clip=clips.at(-1)!;
-  expect(clip.src).toBe(`assets/audio/voice/${stage}-welcome.mp3`);
+  // 2026-12-05: the quiet resident lines play loudness-matched -20261205 copies.
+  expect(clip.src).toMatch(new RegExp(`^assets/audio/voice/${stage}-welcome(-20261205)?\\.mp3$`));
   expect(shippedRecordings).toHaveProperty('../public/'+clip.src);
  }
 });
@@ -81,7 +82,7 @@ describe('지도 전투음과 악당 대사',()=>{
  it('악당 대사가 나오는 동안에도 휘두르기·명중·퇴장 소리가 80% 이상으로 재생된다',async()=>{
   const gains:{gain:{value:number};connect:ReturnType<typeof vi.fn>}[]=[],sources:{start:ReturnType<typeof vi.fn>;stop:ReturnType<typeof vi.fn>;level?:unknown}[]=[];
   class Ctx{state='running';currentTime=0;destination={};
-   createGain(){const g={gain:{value:1},connect:vi.fn((n:unknown)=>n),disconnect:vi.fn()};gains.push(g);return g;}
+   createGain(){const gain={value:1,setTargetAtTime:vi.fn((v:number)=>{gain.value=v;}),setValueAtTime:vi.fn((v:number)=>{gain.value=v;}),cancelScheduledValues:vi.fn()};const g={gain,connect:vi.fn((n:unknown)=>n),disconnect:vi.fn()};gains.push(g);return g;}
    createBufferSource(){const s={buffer:null,start:vi.fn(),stop:vi.fn(),disconnect:vi.fn(),onended:null,level:undefined as unknown,connect:vi.fn((n:unknown)=>{s.level=n;return n;})};sources.push(s);return s;}
    decodeAudioData=vi.fn(async()=>({}));resume=vi.fn(async()=>{});close=vi.fn(async()=>{});}
   vi.stubGlobal('window',{AudioContext:Ctx});vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})));
@@ -97,13 +98,14 @@ describe('지도 전투음과 악당 대사',()=>{
   a.disposeAudio();
  });
 });
-// 2026-11-19: music sits at .28 of a character line by default, is lowered (never stopped) under lines and story films,
-// and the map finale dialog plays the ending theme until it closes.
+// 2026-12-05 mix standard: music at .64 by default (6.3 LU under a line), ×.72 under lines, ×.85 on activity screens,
+// rested (faded out over 0.28 s) while a story film with sound plays, and the map finale dialog plays the ending theme until it closes.
 describe('배경 음악 크기·줄임·지도 피날레',()=>{
- const start=async(settings={sound:false,voice:true,bgm:true,bgmVolume:30})=>{
-  const dom={finale:false,concept:false},gains:{gain:{value:number;setTargetAtTime:ReturnType<typeof vi.fn>;setValueAtTime:ReturnType<typeof vi.fn>}}[]=[];
+ const start=async(settings={sound:false,voice:true,bgm:true,bgmVolume:64})=>{
+  vi.useFakeTimers();
+  const dom={finale:false,concept:false},gains:{gain:{value:number;setTargetAtTime:ReturnType<typeof vi.fn>;setValueAtTime:ReturnType<typeof vi.fn>;cancelScheduledValues:ReturnType<typeof vi.fn>}}[]=[];
   class Ctx{state='running';currentTime=0;destination={};
-   createGain(){const gain={value:1,setTargetAtTime:vi.fn((v:number)=>{gain.value=v;}),setValueAtTime:vi.fn((v:number)=>{gain.value=v;})};const g={gain,connect:vi.fn((n:unknown)=>n),disconnect:vi.fn()};gains.push(g);return g;}
+   createGain(){const gain={value:1,setTargetAtTime:vi.fn((v:number)=>{gain.value=v;}),setValueAtTime:vi.fn((v:number)=>{gain.value=v;}),cancelScheduledValues:vi.fn()};const g={gain,connect:vi.fn((n:unknown)=>n),disconnect:vi.fn()};gains.push(g);return g;}
    createMediaElementSource(){return {connect:vi.fn()};}
    resume=vi.fn(async()=>{});close=vi.fn(async()=>{});}
   vi.stubGlobal('window',{AudioContext:Ctx});
@@ -111,44 +113,63 @@ describe('배경 음악 크기·줄임·지도 피날레',()=>{
   const a=await import('../src/audio');a.syncAudio(settings);listeners.get('pointerdown')?.();
   return {a,dom,settings,music:gains[0].gain,theme:clips[0]};
  };
- it('기본 30%에서 대사의 약 0.28배로 메인테마를 튼다',async()=>{
+ afterEach(()=>vi.useRealTimers());
+ it('기본 64%에서 메인테마를 0에서 0.25초쯤 걸쳐 올려 튼다',async()=>{
   const {a,music,theme}=await start();
   expect(theme.src).toBe('assets/audio/bgm-main-theme.m4a');expect(theme.paused).toBe(false);
-  expect(music.value).toBeGreaterThanOrEqual(.27);expect(music.value).toBeLessThanOrEqual(.3);
+  expect(music.setValueAtTime).toHaveBeenCalledWith(0,0);expect(music.setTargetAtTime).toHaveBeenLastCalledWith(.64,0,.08);
   a.disposeAudio();
  });
- it('대사 동안 멈추지 않고 0.25배로 줄였다가, 끝나거나 오류가 나면 되돌린다',async()=>{
+ it('활동 화면에서는 0.85배, 대사 동안에는 어느 화면이든 0.72배',async()=>{
+  const {a,music}=await start(),full=music.value;
+  a.setMusicFocus(true);expect(music.value).toBeCloseTo(full*.85);
+  expect(a.playNarration('M1')).toBe(true);expect(music.value).toBeCloseTo(full*.72);
+  a.stopNarration();expect(music.value).toBeCloseTo(full*.85);
+  a.setMusicFocus(false);expect(music.value).toBeCloseTo(full);a.disposeAudio();
+ });
+ it('대사 동안 멈추지 않고 0.72배로 줄였다가, 끝나거나 오류가 나면 되돌린다',async()=>{
   const {a,music,theme}=await start(),full=music.value;
   for(const end of ['onended','onerror','onpause'] as const){
    expect(a.playNarration('M1')).toBe(true);
-   expect(music.value).toBeCloseTo(full*.25);expect(theme.paused).toBe(false);
+   expect(music.value).toBeCloseTo(full*.72);expect(theme.paused).toBe(false);
    (clips.at(-1) as unknown as Record<string,()=>void>)[end]();
    expect(music.value).toBeCloseTo(full);
   }
   expect(theme.pause).not.toHaveBeenCalled();a.disposeAudio();
  });
- it('이야기 영상이 재생되는 동안 0.45배로 계속 나고, 닫으면 되돌린다',async()=>{
+ it('소리 있는 이야기 영상 동안 배경 음악을 0.28초에 걸쳐 줄여 멈추고, 닫으면 0에서 다시 올린다',async()=>{
   const {a,music,theme}=await start(),full=music.value,on=new Map<string,()=>void>();
   const release=a.scoreStoryFilm({addEventListener:(n:string,f:()=>void)=>on.set(n,f)} as unknown as HTMLVideoElement,'main');
-  on.get('playing')!();expect(theme.paused).toBe(false);expect(music.value).toBeCloseTo(full*.45);
-  release();expect(music.value).toBeCloseTo(full);a.disposeAudio();
+  on.get('playing')!();expect(music.setTargetAtTime).toHaveBeenLastCalledWith(0,0,.08);expect(theme.paused).toBe(false);
+  vi.advanceTimersByTime(300);expect(theme.paused).toBe(true);
+  release();expect(theme.paused).toBe(false);expect(music.setValueAtTime).toHaveBeenLastCalledWith(0,0);expect(music.value).toBeCloseTo(full);
+  a.disposeAudio();
  });
- it('지도 피날레 창이 열려 있는 동안 엔딩 곡을 0에서 올려 틀고, 닫으면 메인테마로 돌아간다',async()=>{
+ it('목소리가 꺼져 음소거로 도는 이야기 영상에서는 평소 크기로 계속 난다',async()=>{
+  const {a,music,theme}=await start(),full=music.value,on=new Map<string,()=>void>();
+  a.scoreStoryFilm({addEventListener:(n:string,f:()=>void)=>on.set(n,f)} as unknown as HTMLVideoElement,'main',false);
+  on.get('playing')!();vi.advanceTimersByTime(300);expect(theme.paused).toBe(false);expect(music.value).toBeCloseTo(full);
+  a.disposeAudio();
+ });
+ it('지도 피날레 창: 메인테마를 줄여 멈춘 뒤 엔딩 곡을 0에서 올려 틀고, 닫으면 같은 방식으로 메인테마로 돌아간다',async()=>{
   const {a,dom,settings,music,theme}=await start(),full=music.value;
   dom.finale=true;a.syncAudio(settings);
+  expect(theme.src).toBe('assets/audio/bgm-main-theme.m4a');expect(music.setTargetAtTime).toHaveBeenLastCalledWith(0,0,.08);
+  vi.advanceTimersByTime(300);
   expect(theme.src).toBe('assets/audio/bgm-ending-theme.m4a');expect(theme.paused).toBe(false);
-  expect(music.setValueAtTime).toHaveBeenCalledTimes(1);expect(music.setValueAtTime).toHaveBeenCalledWith(0,0);
-  expect(music.setTargetAtTime).toHaveBeenLastCalledWith(full,0,.8);
-  a.syncAudio(settings);expect(music.setValueAtTime).toHaveBeenCalledTimes(1);
-  dom.finale=false;a.syncAudio(settings);
+  expect(music.setValueAtTime).toHaveBeenLastCalledWith(0,0);expect(music.setTargetAtTime).toHaveBeenLastCalledWith(full,0,.8);
+  const resets=music.setValueAtTime.mock.calls.length;a.syncAudio(settings);expect(music.setValueAtTime).toHaveBeenCalledTimes(resets);
+  dom.finale=false;a.syncAudio(settings);vi.advanceTimersByTime(300);
   expect(theme.src).toBe('assets/audio/bgm-main-theme.m4a');expect(theme.paused).toBe(false);expect(music.value).toBeCloseTo(full);
   a.disposeAudio();
  });
- it('개념 영상 창에서는 멈추고, 배경 음악을 끄면 바로 멈춘다',async()=>{
+ it('개념 영상 창에서는 배경 음악을 줄여 멈추고 대사를 끊고 새 대사도 내지 않는다. 배경 음악을 끄면 같은 방식으로 멈춘다',async()=>{
   const {a,dom,settings,theme}=await start();
-  dom.concept=true;a.syncAudio(settings);expect(theme.paused).toBe(true);
+  expect(a.playNarration('M1')).toBe(true);const line=clips.at(-1)!;
+  dom.concept=true;a.syncAudio(settings);expect(line.pause).toHaveBeenCalled();expect(a.playNarration('M2')).toBe(false);
+  expect(theme.paused).toBe(false);vi.advanceTimersByTime(300);expect(theme.paused).toBe(true);
   dom.concept=false;a.syncAudio(settings);expect(theme.paused).toBe(false);
-  a.syncAudio({...settings,bgm:false});expect(theme.paused).toBe(true);
+  a.syncAudio({...settings,bgm:false});vi.advanceTimersByTime(300);expect(theme.paused).toBe(true);
   a.disposeAudio();
  });
 });

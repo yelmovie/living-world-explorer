@@ -23,7 +23,7 @@ export function makeAttempt():Attempt {return {id:crypto.randomUUID(),route:'mai
  }};}
 // 2026-11-19: effects, character voices and music start on. audioDefaults marks a save made with these defaults (see restoreSettings).
 // 2026-11-20: effectVolume scales every effect bus (UI, map fight, cards, footsteps); 100 is the level they had before the slider existed.
-export function makeState():State {return {version:1,settings:{sound:true,voice:true,bgm:true,bgmVolume:30,effectVolume:100,audioDefaults:2,villains:true,large:false,reduced:false,flat:false,admin:false},learner:makeAttempt(),preview:makeAttempt()};}
+export function makeState():State {return {version:1,settings:{sound:true,voice:true,bgm:true,bgmVolume:64,effectVolume:100,audioDefaults:2,villains:true,large:false,reduced:false,flat:false,admin:false},learner:makeAttempt(),preview:makeAttempt()};}
 export function active(s:State){return s.settings.admin?s.preview:s.learner;}
 export function validEvidence(a:Attempt,stage:Stage,admin:boolean){const e=a.evidence[stage];return !!e&&e.attemptId===a.id&&e.origin===(admin?'demo':'learner');}
 export function position(t:number):Point {return {x:0.25+t*0.045,y:0.48+Math.sin(t*.65)*.15};}
