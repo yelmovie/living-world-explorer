@@ -494,6 +494,7 @@ syncAudio(state.settings);
  const header=el('header','toolbar');
  const left=el('div','toolbar-group');
  if(a.route!=='main')left.append(iconButton('home','홈',()=>go('main')),iconButton('back','이전',()=>go(back[a.route]||'nature-map')));
+ if(!['main','nature-map'].includes(a.route))left.append(iconButton('map','지도',()=>go('nature-map')));
  const right=el('div','toolbar-group');
  if(!state.settings.admin&&a.route!=='main'&&!activityRoutes.includes(a.route))right.append(rewardSlots(a.mapHits));
  right.append(soundControl(),iconButton('settings','설정',()=>settings()));
