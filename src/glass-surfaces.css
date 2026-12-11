@@ -132,6 +132,11 @@
 #app[data-route="nature-map"] .screen-nature-map .map-camera.overview-on .map-node .ui-icon {
   width:16px; height:16px;
 }
+/* 4:3 landscape: the map opens centred with restored label 1 under the 이전 button; keep it 8px right of the top-left buttons (they end at 128px).
+   42.7dvh = (0.5 - 350/1280) * 1.06 * 16/9, the follow camera's overscan in main.ts map(). Wider screens resolve to 0. */
+@media (orientation:landscape) {
+  #app[data-route="nature-map"] .map-camera:not(.overview-on) .map-overlay > .map-node.restored:first-child { translate:max(0px, calc(136px + 50% + 42.7dvh - 50vw)); }
+}
 
 
 @media (max-width:420px) {

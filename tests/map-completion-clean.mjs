@@ -10,6 +10,10 @@ try{
  const assertRestoredMap=async()=>{assert.equal(await page.locator('.map-node.restored').count(),5,'completed stages still restore all five buildings');
   assert.equal(await page.locator('.mv-target,.mv-wave,.mv-label').count(),0,'completion never mounts a battle badge');
   assert.equal(await page.getByText('생명빛 파동 톡!',{exact:true}).count(),0);
+  await page.waitForFunction(()=>document.querySelector('.map-landscape')?.style.transform);
+  const under=await page.evaluate(()=>{const hud=[...document.querySelectorAll('header.toolbar .toolbar-group:first-child button')].map(b=>b.getBoundingClientRect());
+   return [...document.querySelectorAll('.map-node')].filter(n=>{const r=n.getBoundingClientRect();return hud.some(h=>r.left<h.right&&r.right>h.left&&r.top<h.bottom&&r.bottom>h.top);}).map(n=>n.getAttribute('aria-label'));});
+  assert.deepEqual(under,[],'the map opens with no building button under the top-left buttons');
  };
  await assertRestoredMap();
  // Preview is intentionally cleared on reload. Seed a completed learner attempt to verify the saved map.
