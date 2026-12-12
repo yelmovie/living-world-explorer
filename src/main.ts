@@ -315,6 +315,11 @@ function map(ctx:Context){
   const settled=Math.hypot(tx-translation.x,ty-translation.y)<.3;
   const x=settled?tx:clampAxis(cw,w,translation.x+(tx-translation.x)*a),y=settled?ty:clampAxis(ch,h,translation.y+(ty-translation.y)*a);
   lastFrame=now;translation={x,y};if(mode==='hand')pan={x,y};if(!first&&!settled)followLater();land.style.transform=`translate3d(${x}px,${y}px,0)`;
+  // A building label that slides under the top-left buttons loses its taps to them, so it drops just below (--drop feeds translate in glass-surfaces.css).
+  const hud=[...app.querySelectorAll('header.toolbar .toolbar-group:first-child button')].map(b=>b.getBoundingClientRect());
+  [...overlay.querySelectorAll<HTMLElement>('.map-node')].map(n=>[n,n.getBoundingClientRect(),parseFloat(n.style.getPropertyValue('--drop'))||0] as const).forEach(([n,r,was])=>{
+   const top=r.top-was,drop=Math.round(Math.max(0,...hud.filter(h=>r.left<h.right&&r.right>h.left&&top<h.bottom&&top+r.height>h.top).map(h=>h.bottom+8-top)));
+   if(drop!==was)n.style.setProperty('--drop',drop+'px');});
   residentButtons.forEach(({marker,feet})=>marker.classList.toggle('is-near',Math.hypot(point.x-feet[0],point.y-feet[1])<160));
  };
  const tools=el('div','map-view-tools');tools.setAttribute('role','group');tools.setAttribute('aria-label','지도 보기와 공격');

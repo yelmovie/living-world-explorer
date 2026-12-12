@@ -18,7 +18,7 @@ try{
  await assertRestoredMap();
  // Preview is intentionally cleared on reload. Seed a completed learner attempt to verify the saved map.
  const before=example.preview;for(const evidence of Object.values(before.evidence))evidence.origin='learner';
- await page.evaluate(saved=>new Promise((resolve,reject)=>{const req=indexedDB.open('life-code-lab',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('state','readwrite');tx.objectStore('state').put(saved,'current');tx.onerror=()=>reject(tx.error);tx.oncomplete=()=>{db.close();resolve();};};}),{...example,learner:before,settings:{...example.settings,admin:false}});
+ await page.evaluate(saved=>new Promise((resolve,reject)=>{const req=indexedDB.open('life-code-lab',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('state','readwrite');tx.objectStore('state').put(saved,'current');tx.onerror=()=>reject(tx.error);tx.oncomplete=()=>{db.close();resolve();};};}),{...example,learner:{...before,mapPosition:{x:858,y:582}},settings:{...example.settings,admin:false}});// parked at building 4 the map opens at its right end, where label 1 would sit under 홈
  await page.evaluate(()=>localStorage.setItem('living-world:map-villains:v1',JSON.stringify({0:'legacy-combat-record'})));
  await page.reload();await page.locator('.map-node.restored').first().waitFor();await assertRestoredMap();
  const after=(await readSaved(page)).learner;assert.deepEqual(after.evidence,before.evidence);assert.deepEqual(after.inquiry,before.inquiry);assert.deepEqual(errors,[]);
