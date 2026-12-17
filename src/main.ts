@@ -316,9 +316,13 @@ function map(ctx:Context){
   const x=settled?tx:clampAxis(cw,w,translation.x+(tx-translation.x)*a),y=settled?ty:clampAxis(ch,h,translation.y+(ty-translation.y)*a);
   lastFrame=now;translation={x,y};if(mode==='hand')pan={x,y};if(!first&&!settled)followLater();land.style.transform=`translate3d(${x}px,${y}px,0)`;
   // A building label that slides under the top toolbar items loses its taps to them, so it drops just below (--drop feeds translate in glass-surfaces.css).
-  const hud=[...app.querySelectorAll('header.toolbar .toolbar-group > *')].map(b=>b.getBoundingClientRect()).filter(h=>h.width);
+  // One that slides under the bottom buttons rises just above them instead: lowest item first, so the label clears the whole stack.
+  const rects=(items:string)=>[...app.querySelectorAll(items)].map(b=>b.getBoundingClientRect()).filter(h=>h.width);
+  const hud=rects('header.toolbar .toolbar-group > *'),low=rects('.map-destination > *,.map-directions > *').sort((a,b)=>b.top-a.top);
   [...overlay.querySelectorAll<HTMLElement>('.map-node')].map(n=>[n,n.getBoundingClientRect(),parseFloat(n.style.getPropertyValue('--drop'))||0] as const).forEach(([n,r,was])=>{
-   const top=r.top-was,drop=Math.round(Math.max(0,...hud.filter(h=>r.left<h.right&&r.right>h.left&&top<h.bottom&&top+r.height>h.top).map(h=>h.bottom+8-top)));
+   const top=r.top-was,under=(h:DOMRect,y=top)=>r.left<h.right&&r.right>h.left&&y<h.bottom&&y+r.height>h.top;
+   const rise=low.reduce((y,h)=>under(h,y)?h.top-8-r.height:y,top)-top;
+   const drop=Math.round(rise||Math.max(0,...hud.filter(h=>under(h)).map(h=>h.bottom+8-top)));
    if(drop!==was)n.style.setProperty('--drop',drop+'px');});
   residentButtons.forEach(({marker,feet})=>marker.classList.toggle('is-near',Math.hypot(point.x-feet[0],point.y-feet[1])<160));
  };
@@ -459,7 +463,8 @@ function map(ctx:Context){
  setMode('follow');
  m?.nudge(d);}});
  ctx.cleanup(pad.destroy);
- const ro=new ResizeObserver(()=>{frame(position);m?.resize();});ro.observe(camera);ctx.cleanup(()=>{disposed=true;ro.disconnect();});frame(position);
+ // The bottom buttons change size while the walker stands still (the attack button docks late), so the labels are placed again then too.
+ const ro=new ResizeObserver(()=>{frame(position);m?.resize();});for(const box of [camera,...destination.children])ro.observe(box);ctx.cleanup(()=>{disposed=true;ro.disconnect();});frame(position);
  const reveal=pendingMapReveal?.attemptId===ctx.attempt.id?pendingMapReveal:undefined;
  void loadMap().then(({mountMap})=>{if(disposed)return;
  m=mountMap(host,position,done,(i,p)=>{const auto=i===guided;
