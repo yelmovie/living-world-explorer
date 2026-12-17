@@ -137,7 +137,7 @@
 @media (orientation:landscape) {
   #app[data-route="nature-map"] .map-camera:not(.overview-on) .map-overlay > .map-node.restored:first-child { translate:max(0px, calc(136px + 50% + 42.7dvh - 50vw)) var(--drop,0px); }
 }
-/* Wherever else the map carries a label under the top-left buttons, main.ts frame() sets --drop to move it just below them. */
+/* Wherever else the map carries a label under the top toolbar items, main.ts frame() sets --drop to move it just below them. */
 #app[data-route="nature-map"] .map-overlay > .map-node { translate:0 var(--drop,0px); }
 
 
