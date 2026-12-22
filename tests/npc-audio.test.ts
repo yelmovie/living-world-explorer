@@ -98,6 +98,46 @@ describe('지도 전투음과 악당 대사',()=>{
   a.disposeAudio();
  });
 });
+// 2026-12-22 (earshot): the 0.54 s success chime and the record line started in the same instant, 3.5 dB hotter than the line alone.
+describe('활동 효과음 뒤에 나오는 대사',()=>{
+ const start=async()=>{
+  vi.useFakeTimers();
+  const gains:{gain:{value:number}}[]=[];
+  class Ctx{state='running';currentTime=0;destination={};
+   createGain(){const gain={value:1,setTargetAtTime:vi.fn((v:number)=>{gain.value=v;}),setValueAtTime:vi.fn((v:number)=>{gain.value=v;}),cancelScheduledValues:vi.fn()};const g={gain,connect:vi.fn((n:unknown)=>n),disconnect:vi.fn()};gains.push(g);return g;}
+   createBufferSource(){return {buffer:null,start:vi.fn(),stop:vi.fn(),disconnect:vi.fn(),onended:null,connect:vi.fn((n:unknown)=>n)};}
+   decodeAudioData=vi.fn(async()=>({duration:.54}));resume=vi.fn(async()=>{});close=vi.fn(async()=>{});}
+  vi.stubGlobal('window',{AudioContext:Ctx});vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})));
+  const a=await import('../src/audio');a.syncAudio({sound:true});listeners.get('pointerdown')?.();
+  for(let i=0;i<10;i++)await Promise.resolve();
+  return {a,effects:gains[1].gain};
+ };
+ afterEach(()=>vi.useRealTimers());
+ it('차임이 울리는 동안 시작한 대사는 차임이 끝난 뒤에 나오고, 그때부터 효과음을 줄인다',async()=>{
+  const {a,effects}=await start(),observe=vi.fn();
+  a.playEffect('success');expect(a.playNarration('M1',observe)).toBe(true);
+  const line=clips.at(-1)!;
+  expect(a.narrationPlaying()).toBe(true);expect(observe).toHaveBeenCalledWith('loading');
+  expect(line.play).not.toHaveBeenCalled();expect(effects.value).toBeCloseTo(.5);
+  vi.advanceTimersByTime(539);expect(line.play).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(2);expect(line.play).toHaveBeenCalledOnce();expect(effects.value).toBeCloseTo(.5*.3);
+  a.disposeAudio();
+ });
+ it('기다리는 동안 멈추거나 다른 대사로 바뀌면 앞 대사는 나오지 않는다',async()=>{
+  const {a}=await start();
+  a.playEffect('success');a.playNarration('M1');const first=clips.at(-1)!;a.stopNarration();
+  a.playEffect('success');a.playNarration('M2');const second=clips.at(-1)!;a.playNarration('M3');const third=clips.at(-1)!;
+  vi.advanceTimersByTime(600);
+  expect(first.play).not.toHaveBeenCalled();expect(second.play).not.toHaveBeenCalled();expect(third.play).toHaveBeenCalledOnce();
+  a.disposeAudio();
+ });
+ it('지도 전투음과 카드 소리는 대사를 기다리게 하지 않는다',async()=>{
+  const {a}=await start();
+  a.playEffect('map-hit-1');a.playEffect('card-reveal');expect(a.playNarration('M1')).toBe(true);
+  expect(clips.at(-1)!.play).toHaveBeenCalledOnce();
+  a.disposeAudio();
+ });
+});
 // 2026-12-05 mix standard: music at .64 by default (6.3 LU under a line), ×.72 under lines, ×.85 on activity screens,
 // rested (faded out over 0.28 s) while a story film with sound plays, and the map finale dialog plays the ending theme until it closes.
 describe('배경 음악 크기·줄임·지도 피날레',()=>{

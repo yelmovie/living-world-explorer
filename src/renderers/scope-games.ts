@@ -74,7 +74,7 @@ export function mountScopeGame(host:HTMLElement,task:InquiryTask,record:InquiryR
   const spotBox=el('div','lens-spots');spotBox.setAttribute('role','group');spotBox.setAttribute('aria-label','돋보기 옮기기');
   spotBox.append(el('span','lens-spots-label','돋보기 옮기기'),...([['갓 위',{x:.5,y:.08}],['갓 아래',{x:.36,y:.42}],['자루',{x:.5,y:.72}]] as [string,Point][]).map(([label,p])=>button(label,()=>{if(disposed||record.level>=2)return;playEffect('click');placeLens(p,label==='갓 아래');})));
   const chosen=()=>!!record.completedAt||task.features!.some(f=>f.id===record.assignments.feature);
-  const featureBox=()=>{const box=choices(task.features!,record.assignments.feature||'',id=>{if(disposed)return;record.assignments.feature=id;hooks.changed();playEffect('click');paint();});box.classList.add('feature-choices');box.setAttribute('role','group');box.setAttribute('aria-label','내가 본 특징 고르기');return [el('p','feature-ask','내가 본 특징 한 가지를 골라요'),box];};
+  const featureBox=()=>{const box=choices(task.features!,record.assignments.feature||'',id=>{if(disposed)return;record.assignments.feature=id;hooks.changed();playEffect('click');paint();});box.classList.add('feature-choices');box.setAttribute('role','group');box.setAttribute('aria-label','내가 본 특징 고르기');return [box];};
   lensView.onpointerdown=e=>{if(e.button!==0||record.level>=2)return;dragging=true;lensView.setPointerCapture(e.pointerId);const b=lensView.getBoundingClientRect();placeLens({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});};
   lensView.onpointermove=e=>{if(!dragging)return;const b=lensView.getBoundingClientRect();placeLens({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});};
   lensView.onpointerup=()=>{dragging=false;placeLens(lp);};lensView.onpointercancel=()=>{dragging=false;};

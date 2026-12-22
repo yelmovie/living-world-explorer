@@ -116,8 +116,8 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  const retry=button('재료 바꿔 다시 해 보기',()=>{if(running)return;retrying=true;interruption='';record.runResult='';record.reflection='';hooks.changed();progress=0;show(0);paint();},'secondary');
  const verdict=el('p','build-verdict');verdict.setAttribute('role','status');
  const predictBox=el('div','build-predictions');predictBox.append(el('strong','','하룻밤 따뜻하게 두면?'),pYes,pNo);
- const wait=el('p','yogurt-wait','재료를 다 고르면 예상할 수 있어요.');
- const modelNote=el('p','yogurt-model-note','시간과 변화를 줄여 보여 주는 학습 모형이에요. 실제로 만들거나 먹는 안내가 아니에요.');
+ const wait=el('p','yogurt-wait','재료를 고르면 예상해요.');
+ const modelNote=el('p','yogurt-model-note','시간을 줄인 모형이에요. 실제로 만들거나 먹는 안내가 아니에요.');
  // Keep controls attached for the whole mount: refresh must not cancel a pointer or drop keyboard focus.
  panel.append(wait,predictBox,warm,verdict,retry,modelNote);
  function paint(){
@@ -126,9 +126,9 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
   for(const g of cards)for(const {id,b} of g.nodes){const on=record.assignments[g.slot]===id;b.classList.toggle('is-placed',on);b.setAttribute('aria-pressed',String(on));b.disabled=running;}
   const p=poured();liquid.hidden=!p;empty.hidden=!!p;if(p&&liquid.getAttribute('src')!==picSrc[p])liquid.src=picSrc[p];
   liquid.classList.toggle('is-glass',p==='water');
-  chips.replaceChildren(...groups.map(g=>{const v=record.assignments[g.slot]||'';const c=el('span','build-slot yogurt-chip',v?`${g.title}: ${label(v)}`:`${g.title}: ?`);c.classList.toggle('is-filled',!!v);return c;}));
+  chips.replaceChildren(...groups.filter(g=>record.assignments[g.slot]).map(g=>el('span','build-slot yogurt-chip is-filled',`${g.title}: ${label(record.assignments[g.slot])}`)));
   outcome.textContent=run?(run.result==='supported'?'걸쭉하고 새콤해졌어요!':'그대로예요'):'';outcome.dataset.result=run?.result||'';
-  tip.textContent=phase==='pick'?(!p&&!added()?'🥛 왼쪽에서 컵에 부을 것과 함께 넣을 것을 하나씩 골라요':!p?'🥛 컵에 부을 것을 골라요':'🥄 함께 넣을 것을 골라요')
+  tip.textContent=phase==='pick'?(!p&&!added()?'🥛 왼쪽에서 재료를 하나씩 골라요':!p?'🥛 컵에 부을 것을 골라요':'🥄 함께 넣을 것을 골라요')
    :phase==='predict'?'🤔 하룻밤 따뜻하게 두면 어떻게 될지 먼저 예상해요':phase==='running'?'🌙 발효 실험 진행 중 · 손을 떼어도 끝까지 진행해요':phase==='retry'?'🔁 재료와 예상을 확인하고 다시 실행해요':phase==='run'?'🔥 발효기 버튼을 한 번 누르거나 Enter를 눌러요'
    :run!.result==='supported'?'👉 「발견 기록하기」로 실험 결과를 남겨요':'🔁 재료를 바꿔 다시 실험해 봐요';
   tip.classList.toggle('is-done',phase==='done'&&run?.result==='supported');

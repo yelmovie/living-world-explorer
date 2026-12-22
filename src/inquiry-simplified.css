@@ -76,7 +76,6 @@
 .observation-spots[hidden]{display:none}
 .observation-spots>.button{min-width:0;min-height:44px;padding:4px 12px;font-size:16px;white-space:nowrap}
 .observation-photo .scope-field>img,.observation-photo .scope-field>video{transition:transform .25s ease-out}
-.expedition-tools .feature-ask{margin:0;font-size:var(--font-size-label,18px);font-weight:800}
 .expedition-tools .feature-choices{grid-template-columns:minmax(0,1fr)}
 .expedition-tools .feature-choices>.button{min-height:48px;word-break:keep-all}
 @media(prefers-reduced-motion:reduce){.observation-photo .scope-field>img,.observation-photo .scope-field>video{transition:none}}

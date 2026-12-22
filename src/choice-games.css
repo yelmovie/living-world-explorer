@@ -10,6 +10,8 @@
 .choice-progress span.done{background:var(--green);border-color:var(--green)}
 .choice-tip{margin:0 auto;padding:5px 18px;border-radius:999px;background:#fffaf0e8;font-size:clamp(17px,1.6vw,21px);font-weight:700;box-shadow:0 3px 10px var(--amber-699-a12)}
 .choice-game.is-complete .choice-tip{visibility:hidden}
+/* 2026-12-22: every card is sorted, so the push hints have nothing left to say. */
+.choice-game.is-complete .swipe-arrow{visibility:hidden}
 .choice-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;min-height:0}
 .choice-card{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:6px;width:min(560px,58%);height:100%;max-height:100%;min-height:0;padding:14px 16px 16px;border-radius:22px;background:var(--stone-6);border:3px solid var(--ochre-131);box-shadow:0 7px 0 var(--ochre-169),0 18px 30px var(--amber-699-a18);touch-action:none;transition:transform .35s cubic-bezier(.2,.8,.3,1),opacity .35s}
 .choice-card[hidden]{display:none}

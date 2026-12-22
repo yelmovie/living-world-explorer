@@ -48,7 +48,7 @@ const busTarget = new WeakMap<GainNode, number>();
 function effectBusLevels(idle = false) {
   const scale = EFFECT_GAIN * effectScale(), now = context?.currentTime ?? 0;
   for (const [bus, duck] of [[effectGain, .3], [combatGain, .8]] as const) if (bus) {
-    const target = scale * (narration ? duck : 1);
+    const target = scale * (narration && !held ? duck : 1);
     if (!idle && busTarget.get(bus) === target) continue;
     busTarget.set(bus, target);bus.gain.cancelScheduledValues(now);
     if (idle) bus.gain.setValueAtTime(target, now);else bus.gain.setTargetAtTime(target, now, MUSIC_GLIDE);
@@ -93,8 +93,11 @@ let narrationState:((state:NarrationState)=>void)|undefined;
 /** Every playable ID is backed by a shipped, validated character recording. */
 /** A line waiting for the current one to end (a discovery card after Toto's cheer); any new line drops it. */
 let queued:(()=>void)|undefined;
+/** 2026-12-22 (earshot): a line asked for while a long activity cue rings (the 0.54 s success chime, the capture cue) starts when the cue ends,
+ * so the chime never covers its first word. `held`: the line is still waiting, and nothing is lowered for it yet. */
+let cueUntil=0,held=false;
 function clearNarration(){
- queued=undefined;
+ queued=undefined;held=false;
  const previous=narration,onState=narrationState;narration=undefined;narrationState=undefined;
  if(previous){previous.onended=previous.onerror=previous.onplaying=previous.onwaiting=previous.onpause=null;previous.pause();previous.removeAttribute('src');previous.load();onState?.('stopped');}
 }
@@ -114,10 +117,12 @@ export function playNarration(id:string,onState?:(state:NarrationState)=>void):b
  audio.onplaying=()=>{if(narration===audio)onState?.('playing');};
  audio.onwaiting=()=>{if(narration===audio)onState?.('waiting');};
  audio.onpause=()=>{if(!audio.ended)finish('stopped');};
+ const wait=cueUntil-performance.now();held=wait>0;
  // 2026-11-18: BGM keeps running from the intro film on; sync() ducks it under the line.
  sync();
  onState?.('loading');
- void audio.play().catch(()=>finish('unavailable'));
+ const start=()=>{if(narration!==audio)return;if(held){held=false;sync();}void audio.play().catch(()=>finish('unavailable'));};
+ if(held)setTimeout(start,wait);else start();
  return true;
 }
 
@@ -230,7 +235,7 @@ function sync() {
   // Music that is not playing yet starts from silence and rises like every other change.
   if (element?.paused && finaleSince === undefined) {musicGain.gain.cancelScheduledValues(ctx.currentTime);musicGain.gain.setValueAtTime(0, ctx.currentTime);}
   const rising = finaleSince !== undefined && ctx.currentTime - finaleSince < FINALE_RISE;
-  musicGain.gain.setTargetAtTime(volume * MUSIC_MAX_GAIN * (narration ? NARRATION_DUCK : focus ? FOCUS_LEVEL : 1), ctx.currentTime, rising ? .8 : MUSIC_GLIDE);
+  musicGain.gain.setTargetAtTime(volume * MUSIC_MAX_GAIN * (narration && !held ? NARRATION_DUCK : focus ? FOCUS_LEVEL : 1), ctx.currentTime, rising ? .8 : MUSIC_GLIDE);
   if (!element) return;
   if (musicTrack !== desiredTrack) {element.src = tracks[desiredTrack];musicTrack = desiredTrack;}
   const start = () => {if (context === ctx && unlocked && element.paused && settings.bgm && !quiet() && (!film || film.playing)) void element.play().catch(() => {});};
@@ -299,6 +304,8 @@ export function playEffect(name: EffectName = 'click') {
     source.connect(level).connect(bus);
     const previous=lastTake.get(name);if(previous){try{previous.stop();}catch{/* Already stopped. */}}
     lastTake.set(name,source);
+    // Map fight and card sounds have their own order with the lines; short ticks end before a first syllable.
+    if(bus===effectGain&&!layered.has(name)&&buffer.duration>=.3)cueUntil=performance.now()+Math.min(600,buffer.duration*1000);
     effectVoices.add(source);
     source.onended=()=>{effectVoices.delete(source);if(lastTake.get(name)===source)lastTake.delete(name);
     source.disconnect();
