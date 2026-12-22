@@ -120,7 +120,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   if(action.textContent!==shownInstruction)action.textContent=shownInstruction;
   if(sourceNext.textContent!==g.action)sourceNext.textContent=g.action;
   status.classList.toggle('ready',g.ready);ctx.host.classList.toggle('record-ready',g.ready);
-  if(autoRecord&&g.ready&&!wasReady&&!r.completedAt&&ready){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(!disposed&&demoStep<0&&!running&&guidance(task,r).ready&&!document.querySelector('dialog[open]'))next.click();},task.kind==='timeline'?4500:scope||brew||germ?3200:1700);}
+  if(autoRecord&&g.ready&&!wasReady&&!r.completedAt&&ready){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(!disposed&&demoStep<0&&!running&&guidance(task,r).ready&&!document.querySelector('dialog[open]'))next.click();},task.kind==='timeline'?4500:scope||brew||germ?3200:task.items.some(it=>it.reason)?5000:1700);}
   wasReady=g.ready;
   if(task.kind==='track'&&recordButton)recordButton.disabled=!ready||demoStep>=0||!g.ready;
   if(board){
@@ -211,7 +211,10 @@ export function inquiryScene(ctx:Context,stage:Stage){
     const sharp=()=>Math.abs(r.focus-65)<=12;
     const capture=button('관찰 사진 남기기',()=>{if(!sharp())return info('초점을 맞춰 선명하게 보아요.');r.capture=true;r.level=2;r.light=65;r.marks=[];paint();controls();playEffect('capture');},'primary',!sharp());
     tools.append(slider('초점',35,95,5,r.focus,v=>{const was=sharp();r.focus=v;paint();capture.disabled=!sharp();if(!was&&sharp())playEffect('focus');}),capture);
-   }else if(r.capture)tools.append(paragraph(task.organism==='mushroom'?'포자는 버섯의 주름에서 만들어져요. 알맞은 조건에서 균사가 자랄 수 있어요.':task.organism==='mold'?'이 곰팡이는 균사로 이루어져 있고, 포자주머니 안에서 포자가 만들어져요.':'해캄은 초록색이고 여러 마디가 실처럼 이어져 있어요.'),button('다시 관찰하기',()=>{r.capture=false;
+   }else if(r.capture)tools.append(paragraph(task.organism==='mushroom'?'포자는 버섯의 주름에서 만들어져요. 알맞은 조건에서 균사가 자랄 수 있어요.':task.organism==='mold'?'이 곰팡이는 균사로 이루어져 있고, 포자주머니 안에서 포자가 만들어져요.':'해캄은 초록색이고 여러 마디가 실처럼 이어져 있어요.'),
+    // 2026-12-22: the learner records one feature they saw before the discovery is written down.
+    ...task.features?[el('p','feature-ask','내가 본 특징 한 가지를 골라요'),(()=>{const box=choices(task.features,r.assignments.feature||'',id=>{r.assignments.feature=id;playEffect('click');save();controls();tools.querySelector<HTMLButtonElement>('.feature-choices [aria-pressed=true]')?.focus({preventScroll:true});});box.classList.add('feature-choices');box.setAttribute('role','group');box.setAttribute('aria-label','내가 본 특징 고르기');return box;})()]:[],
+    button('다시 관찰하기',()=>{r.capture=false;
    r.marks=[];
    r.level=2;
    r.focus=65;

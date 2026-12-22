@@ -50,6 +50,8 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  const blocked=()=>disposed||document.hidden||!!document.querySelector('dialog[open]');
  const art=(it:InquiryItem)=>picture(it);
  const tone=(id:string)=>tones[id]||'green';
+ /** 2026-12-22: why a sorted case helps or harms, with the group of living things it is about. */
+ const reasonNodes=(it:InquiryItem)=>[el('b','case-group',it.group||''),document.createTextNode(' 근거: '+it.reason)];
  /** true when right. */
  function attempt(id:string,target:string){
   const it=items.find(i=>i.id===id);if(!it||blocked()||placed(it))return false;
@@ -104,7 +106,7 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
    const it=items[index];card.hidden=false;finish.hidden=true;card.dataset.linkItem=it.id;photo.replaceChildren(art(it));title.textContent=it.label;detail.textContent=it.detail;mark.hidden=true;
    card.style.transform='';card.className='choice-card is-enter';hooks.open(it.id);
   };
-  const paintTray=()=>tray.replaceChildren(...items.filter(placed).map(it=>{const m=el('span',`choice-chip tone-${tone(it.target)}`);m.append(el('i','',icons[it.target]||'✓'),el('span','',it.label));return m;}));
+  const paintTray=()=>tray.replaceChildren(...items.filter(placed).map(it=>{const m=el('span',`choice-chip tone-${tone(it.target)}`);m.append(el('i','',icons[it.target]||'✓'),el('span','',it.label));if(it.reason){m.classList.add('has-reason');const why=el('span','chip-reason');why.append(...reasonNodes(it));m.append(why);}return m;}));
   const decide=(target:string,fly:number)=>{
    const it=items[index];if(!it)return;
    if(attempt(it.id,target)){
@@ -168,14 +170,17 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
    const b=el('button',it.feeding?'lamp-card lamp-food-card':'lamp-card');b.type='button';b.dataset.linkItem=it.id;
    if(it.feeding)b.setAttribute('aria-label',`${it.label}. ${it.detail}`);
    const mark=el('span','lamp-card-done','✓');mark.setAttribute('aria-hidden','true');
-   b.append(lampPicture(it),el('strong','',it.label),el('span','lamp-card-detail',it.feeding?.caption||it.detail),mark);
+   const detail=el('span','lamp-card-detail',it.feeding?.caption||it.detail);
+   b.append(lampPicture(it),el('strong','',it.label),detail,mark);
    b.onpointerdown=e=>{if(placed(it))return;drag(e,b,(x,y)=>zones.forEach(z=>z.z.classList.toggle('is-over',x>=0&&inside(z.z,x,y))),(x,y)=>{zones.forEach(z=>z.z.classList.remove('is-over'));const z=zones.find(z=>inside(z.z,x,y));if(z)drop(it.id,z.t.id);});};
    b.onclick=()=>{if(b.dataset.dragged||blocked()||placed(it))return;selected=selected===it.id?'':it.id;if(selected){hooks.open(it.id);playEffect('click');}refresh();};
-   hand.append(b);return {it,b};
+   hand.append(b);return {it,b,detail};
   });
   root.append(progress,el('p','choice-tip',task.instruction),hand,lamps);
   refresh=()=>{
-   for(const {it,b} of cards){b.classList.toggle('is-placed',placed(it));b.classList.toggle('is-selected',selected===it.id);b.setAttribute('aria-pressed',String(selected===it.id));}
+   for(const {it,b,detail} of cards){b.classList.toggle('is-placed',placed(it));b.classList.toggle('is-selected',selected===it.id);b.setAttribute('aria-pressed',String(selected===it.id));
+    // A sorted card keeps its place and shows why it helps or harms.
+    if(placed(it)&&it.reason&&!detail.dataset.why){detail.dataset.why='1';detail.replaceChildren(...reasonNodes(it));if(it.feeding)b.setAttribute('aria-label',`${it.label}. ${it.group} 근거: ${it.reason}`);}}
    for(const {t,z,chips} of zones){const its=items.filter(it=>placed(it)&&it.target===t.id);z.classList.toggle('is-lit',its.length>0);if(chips.childElementCount!==its.length)chips.replaceChildren(...its.map(it=>el('span','lamp-chip',it.feeding?.result||it.label)));}
    root.classList.toggle('is-armed',!!selected);root.classList.toggle('is-complete',items.every(placed));paintDots();
   };

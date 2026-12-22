@@ -142,7 +142,7 @@ function story(prepareMap=false){
  if(prepareMap)warmNextMap(dialog);
 }
 async function examples(){const a=makeAttempt();for(const task of inquiryTasks){const r=emptyRecord();r.opened=task.items.map(i=>i.id);for(const it of task.items)if(['collect','connect','sort'].includes(task.kind))r.assignments[it.id]=it.target;
- r.clean=true;if(task.kind==='microscope'){r.level=2;r.focus=65;r.capture=true;r.marks=task.organism==='mushroom'?[{x:.506,y:.201}]:task.organism==='mold'?[{x:.38,y:.17},{x:.36,y:.5}]:[{x:.4,y:.3}];}
+ r.clean=true;if(task.kind==='microscope'){r.level=2;r.focus=65;r.capture=true;if(task.features)r.assignments.feature=task.features[0].id;r.marks=task.organism==='mushroom'?[{x:.506,y:.201}]:task.organism==='mold'?[{x:.38,y:.17},{x:.36,y:.5}]:[{x:.4,y:.3}];}
  if(task.kind==='sample'){r.sequence=3;
  r.assignments.site='plant';}
  if(task.kind==='track'){r.pins=[0,5];
@@ -228,7 +228,9 @@ function main(ctx:Context){
  const actions=el('div','hero-actions');
  const resume=ctx.attempt.resumeRoute;
  const has=!!resume||Object.keys(ctx.attempt.inquiry.records).length>0||Object.keys(ctx.attempt.evidence).length>0;
- actions.append(button(has?'탐험 이어 하기':'탐험 시작',()=>has?go(resume&&allowed(resume)?resume:'nature-map'):showFilm('intro',state.settings,()=>story(true)),'primary large'));
+ // 2026-12-22: a new learner chooses between going straight to the first observation and the full expedition (film, request, map).
+ if(has)actions.append(button('탐험 이어 하기',()=>go(resume&&allowed(resume)?resume:'nature-map'),'primary large'));
+ else actions.append(button('첫 관찰 바로 시작',()=>go(stages[0].entry),'primary large'),button('전체 탐험',()=>showFilm('intro',state.settings,()=>story(true)),'secondary large'));
  hero.append(actions);
  ctx.host.append(hero);
  const speech=button('모아의 의뢰 듣기',()=>story(),'hero-speech left');ctx.host.append(speech,paragraph(settingsContent.producer,'home-credit'));

@@ -33,7 +33,7 @@ try{
   await page.mouse.move(lv.x+lv.width*.2,lv.y+lv.height*.85);await page.mouse.down();await page.mouse.move(lv.x+lv.width*.33,lv.y+lv.height*.42,{steps:10});await page.waitForTimeout(900);await page.mouse.up();await page.locator('.scope-next').click();
   await page.locator('.eye-field').waitFor();await page.waitForTimeout(700);
   for(const p of spores){const [x,y]=await eye(p);await page.mouse.click(x,y);await page.waitForTimeout(250);}
-  await page.waitForTimeout(900);let r=await rec('M1-2');assert.ok(r.capture&&r.level===2&&r.focus===65,'M1-2 saves a sharp microscope photo');await finished();
+  await page.waitForTimeout(900);let r=await rec('M1-2');assert.ok(r.capture&&r.level===2&&r.focus===65,'M1-2 saves a sharp microscope photo');assert.equal(await page.locator('.discovery-dialog').count(),0,'the record waits for one observed feature');await page.locator('.feature-choices button').first().click();r=await rec('M1-2');assert.equal(r.assignments.feature,'gills','M1-2 saves the feature the learner saw');await finished();
   // M1-3: dial by drag, a wrong tag, then both tags.
   await open('M1-3');const d=await page.locator('.focus-dial').boundingBox();const cx=d.x+d.width/2,cy=d.y+d.height/2,R=d.width*.4;
   await page.mouse.move(cx+R,cy);await page.mouse.down();for(let a=0;a<=130;a+=5){const t=a*Math.PI/180;await page.mouse.move(cx+R*Math.cos(t),cy+R*Math.sin(t));}await page.mouse.up();

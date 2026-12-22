@@ -74,7 +74,7 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
   row.append(keepBracketWords(emphasizeScience(paragraph(task.success))));if(task.terms?.length)row.append(termChips(task.terms));const model=modelButton(task.id,'3D로 보기');if(model)row.append(model);
   const beforeDetails=row.children.length;
   if(isGermTask(task))row.append(...germSummary(task,record).map(line=>paragraph(line)));
-  else if(task.kind==='microscope')row.append(paragraph(`내 관찰 사진 · 초점 ${record.focus} · 특징을 확대해 살펴봤어요`));
+  else if(task.kind==='microscope'){row.append(paragraph(`내 관찰 사진 · 초점 ${record.focus} · 특징을 확대해 살펴봤어요`));const seen=task.features?.find(f=>f.id===record.assignments.feature);if(seen)row.append(paragraph(`내가 본 특징: ${seen.label}`));}
   else if(task.kind==='track')row.append(paragraph(`같은 짚신벌레의 처음 사진과 나중 사진을 비교했어요. 그림은 나중에 찍은 위치예요.${record.marks.length?` 현미경에서 몸 둘레의 섬모 ${record.marks.length}곳을 찾았어요.`:''}`));
   else if(task.kind==='timeline')row.append(paragraph(`이전 관찰 ${record.pins[0]+1} → 이후 관찰 ${record.pins[1]+1} · 그림은 이후 모습과 내 표시 ${record.marks.length}곳이에요.`));
   else if(task.kind==='sample')row.append(paragraph(`${record.assignments.site==='plant'?'물풀 가까이':'물가 가까이'}에서 채집 · ${record.sequence===3?'한 방울 표본 준비 완료':'준비 순서 '+record.sequence}`));
@@ -89,7 +89,7 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
    row.append(paragraph(`처음 생각: ${record.assignments.initial==='allbad'?'모든 세균이 해로울 것 같다':'도움이 되는 세균도 있을 것 같다'}`),paragraph(`선택한 주장: ${task.targets.find(t=>t.id===record.assignments.claim)?.label||
      '이전 연결 활동 기록'}`),paragraph(`근거: ${task.items.find(it=>it.id===record.assignments.evidence)?.detail||'이전 기준에서 남긴 연결 기록'}`),paragraph(record.assignments.decision==='keep'?'처음 주장을 유지했어요.':
      '새 자료를 보고 주장을 수정했어요.'));
-  }else for(const it of task.items){const target=task.targets.find(t=>t.id===record.assignments[it.id]);if(target)row.append(paragraph(`선택한 설명: ${target.label} ← 근거: ${it.label} · ${it.detail}`));}
+  }else for(const it of task.items){const target=task.targets.find(t=>t.id===record.assignments[it.id]);if(target)row.append(paragraph(`선택한 설명: ${target.label} ← 근거: ${it.label} · ${it.detail}${it.reason?` (${it.group}) ${it.reason}`:''}`));}
   if(record.note)row.append(paragraph(record.note));
   const extra=Array.from(row.children).slice(beforeDetails);
   if(extra.length){const detail=el('details','evidence-details');detail.append(el('summary','','내가 남긴 근거 보기'),...extra);row.append(detail);}

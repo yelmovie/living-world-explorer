@@ -89,3 +89,18 @@
  .scope-game.is-mushroom[data-phase=spores] .scope-panel{display:flex;flex:0 0 230px;flex-direction:column}
  .spore-observe{min-height:48px;font-size:16px}
 }
+/* 2026-12-22: tap spots for the hand lens and the “what I saw” record on the step card. */
+.lens-spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lens-spots-label,.feature-ask{grid-column:1/-1;margin:0;font-size:16px;font-weight:800;color:var(--forest-654)}
+.lens-spots>.button{min-width:0;min-height:48px;padding:6px 4px;font-size:17px;word-break:keep-all}
+.scope-panel .feature-choices{display:grid;gap:6px;padding:0}
+.scope-panel .feature-choices>.button{min-height:48px;padding:6px 10px;font-size:17px;line-height:1.25;word-break:keep-all}
+/* Short landscape phones: the picture takes taps, and the tip above already asks for the feature. */
+@media(max-height:480px){.lens-spots,.scope-panel .feature-ask{display:none}}
+/* Upright tablets put the step card above the picture: the picture is wide enough to tap and drag, and Toto's bubble (bottom left) never covers the card's buttons. */
+@media(min-width:660px) and (min-height:481px) and (orientation:portrait){
+ .scope-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);justify-items:center;gap:14px}
+ .scope-stage>.scope-panel{grid-column:1;grid-row:1;justify-self:center;width:min(100%,560px)}
+ .scope-stage>.lens-view{grid-column:1;width:min(100%,(100cqh - 460px) * 793 / 496)}
+ .scope-stage>.scope-eye{grid-column:1;width:min(100%,100cqh - 460px)}
+}

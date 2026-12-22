@@ -8,7 +8,7 @@ import {restoreAttempt} from '../src/storage';
 import {isGermTask,germExample} from '../src/germ-lab';
 
 function valid(id:string){const t=inquiryTasks.find(t=>t.id===id)!;const r=emptyRecord();r.opened=t.items.map(i=>i.id);for(const it of t.items){if(['collect','connect','sort'].includes(t.kind))r.assignments[it.id]=it.target;else if(t.kind==='build'&&it.target)r.assignments[it.target]=it.id;}
- if(t.kind==='microscope'){r.focus=65;r.capture=true;r.marks=t.organism==='mushroom'?[{x:.506,y:.201}]:t.organism==='mold'?[{x:.38,y:.17},{x:.36,y:.5}]:[{x:.4,y:.3}];}
+ if(t.kind==='microscope'){r.focus=65;r.capture=true;if(t.features)r.assignments.feature=t.features[0].id;r.marks=t.organism==='mushroom'?[{x:.506,y:.201}]:t.organism==='mold'?[{x:.38,y:.17},{x:.36,y:.5}]:[{x:.4,y:.3}];}
  if(t.kind==='sample'){r.sequence=3;r.assignments.site='plant';}if(t.kind==='track'){r.pins=[0,5];r.level=2;r.marks=[{x:.17,y:.501}];}if(isGermTask(t)){r.assignments=germExample(t);}if(t.kind==='timeline'){r.pins=[0,3];r.marks=t.organism==='bread'?[{x:.49,y:.4}]:[{x:.51,y:.54}];r.opened.push('process');}if(t.kind==='build'){r.assignments.edge1='linked';r.assignments.edge2='linked';r.prediction='supported';const run=startRun(r);run.status='completed';run.result=r.runResult='supported';run.reflection=r.reflection='matches';}if(t.kind==='review')r.assignments={initial:'allbad',claim:'somehelp',evidence:'yogurt-new',decision:'revise'};if(t.kind==='publish'){r.assignments.case='yogurt';r.assignments.action='lactic';r.assignments.evidence='yogurt';r.note='세균의 작용을 음식 만들기에 이용해요.';}return r;}
 
 describe('스무 가지 탐구의 학습 근거',()=>{

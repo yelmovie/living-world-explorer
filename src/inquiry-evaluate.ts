@@ -13,6 +13,8 @@ export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
  if(isGermTask(task))issues.push(...germIssues(task,r));
  if(task.kind==='microscope'){
   if(Math.abs(r.focus-65)>12||r.light<40||r.light>85||!r.capture)issues.push(r.level<2?'‘현미경으로 관찰하기’를 눌러 더 크게 확대해요.':'초점을 맞춘 뒤 ‘관찰 사진 남기기’를 눌러요.');
+  // 2026-12-22: a new observation also records one feature the learner saw; records finished before this stay finished.
+  if(task.features&&!r.completedAt&&!task.features.some(f=>f.id===r.assignments.feature))issues.push('내가 본 특징 한 가지를 골라 기록해요.');
 
  }
  if(task.kind==='sample'&&(r.sequence!==3||!['edge','plant'].includes(r.assignments.site)))issues.push(task.feedback);

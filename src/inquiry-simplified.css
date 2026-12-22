@@ -71,3 +71,13 @@
 .term-chips>.button.term-chip{min-height:48px;padding:6px 14px;text-decoration:underline;text-underline-offset:4px}
 #app>.expedition-shell .source-preview .source-next{font-size:16px;font-weight:700;line-height:1.35;color:var(--forest-700);border-bottom:1px solid #9da88b;padding-bottom:4px}
 #app>.expedition-shell.link-task .expedition-panel-body:has(.source-preview:not([hidden])){overflow-y:auto;max-height:100%}
+/* 2026-12-22: tap buttons that move the magnified place, and the “what I saw” record in the tool panel. */
+.observation-spots{position:absolute;right:10px;top:10px;z-index:4;display:flex;gap:6px}
+.observation-spots[hidden]{display:none}
+.observation-spots>.button{min-width:0;min-height:44px;padding:4px 12px;font-size:16px;white-space:nowrap}
+.observation-photo .scope-field>img,.observation-photo .scope-field>video{transition:transform .25s ease-out}
+.expedition-tools .feature-ask{margin:0;font-size:var(--font-size-label,18px);font-weight:800}
+.expedition-tools .feature-choices{grid-template-columns:minmax(0,1fr)}
+.expedition-tools .feature-choices>.button{min-height:48px;word-break:keep-all}
+@media(prefers-reduced-motion:reduce){.observation-photo .scope-field>img,.observation-photo .scope-field>video{transition:none}}
+.observation-spots>.button[aria-pressed=true]{background:var(--button-selected-face);border-color:var(--button-selected-border)}

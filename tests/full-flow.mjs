@@ -19,7 +19,7 @@ async function touch(x,y){await tapCanvas(page,x/960,y/540);}
 const spores=[[0.482,0.3014],[0.4461,0.3708],[0.4406,0.4403]],moldTags={thread:[0.4813,0.3653],round:[0.5,0.6]},changes={bread:[0.536,0.654],leaf:[0.46,0.4486]};
 const eyePoint=p=>page.locator('.eye-field').evaluate((f,p)=>{const r=f.getBoundingClientRect(),b={left:r.left+f.clientLeft,top:r.top+f.clientTop,width:f.clientWidth,height:f.clientHeight},img=f.querySelector('img'),a=img.naturalWidth/img.naturalHeight,w=b.height*a;return [b.left+p[0]*w-(w-b.width)/2,b.top+p[1]*b.height];},p);
 async function playBoard(task){
- if(task.id==='M1-2'){const lv=await page.locator('.lens-view').boundingBox();await page.mouse.move(lv.x+lv.width*.2,lv.y+lv.height*.85);await page.mouse.down();await page.mouse.move(lv.x+lv.width*.33,lv.y+lv.height*.42,{steps:10});await page.waitForTimeout(900);await page.mouse.up();await page.locator('.scope-next').click();await page.locator('.eye-field').waitFor();await page.waitForTimeout(700);for(const p of spores){const [x,y]=await eyePoint(p);await page.mouse.click(x,y);await page.waitForTimeout(250);}return true;}
+ if(task.id==='M1-2'){const lv=await page.locator('.lens-view').boundingBox();await page.mouse.move(lv.x+lv.width*.2,lv.y+lv.height*.85);await page.mouse.down();await page.mouse.move(lv.x+lv.width*.33,lv.y+lv.height*.42,{steps:10});await page.waitForTimeout(900);await page.mouse.up();await page.locator('.scope-next').click();await page.locator('.eye-field').waitFor();await page.waitForTimeout(700);for(const p of spores){const [x,y]=await eyePoint(p);await page.mouse.click(x,y);await page.waitForTimeout(250);}await page.locator('.feature-choices button').first().click();return true;}
  if(task.id==='M1-3'){for(let i=0;i<12&&await page.locator('.focus-dial').count();i++){await btn('오른쪽으로 ▶').click();await page.waitForTimeout(60);}for(const [id,p] of Object.entries(moldTags)){await page.locator(`[data-tag="${id}"]`).click();const [x,y]=await eyePoint(p);await page.mouse.click(x,y);await page.waitForTimeout(250);}return true;}
  if(task.id==='M1-4'||task.id==='M4-3'){for(const item of task.items){await linkCard(page,item.id).tap();await linkTarget(page,item.target).tap();await page.waitForTimeout(150);}return true;}
  if(task.stage==='M3'){await playGerm(page,task.id);return true;}
@@ -80,7 +80,7 @@ async function completeTask(task,replay=false){
    assert.deepEqual(await observerArt('scope'),['assets/ui/moa-microscope.webp','assets/ui/toto-microscope.webp']);
    await page.screenshot({path:'.tmp/screens/pond-microscope.png'});
   }
-  await setRange(page,'초점',65);await btn('관찰 사진 남기기').click();await btn('다시 관찰하기').waitFor();
+  await setRange(page,'초점',65);await btn('관찰 사진 남기기').click();await btn('다시 관찰하기').waitFor();if(task.features)await btn(task.features[0].label).click();
  }
  if(task.kind==='sample'){await btn('물풀 가까이').click();for(const label of ['한 방울 채집','한 방울 옮기기'])await btn(label).click();}
  if(task.kind==='track'){if(await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).count())await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).click();await page.getByRole('button',{name:'움직인 모습 보기',exact:true}).click();await page.getByRole('button',{name:'나중 사진 찍기',exact:true}).click();
@@ -137,7 +137,7 @@ async function completeTask(task,replay=false){
  checks.push(task.id);console.log(task.id+' completed');
 }
 try{
- await mkdir('.tmp/screens',{recursive:true});await navigate(page,base,'main');if(!process.env.RESUME_FLOW){await btn('탐험 시작').click();await skipFilm(page);await btn('다음').click();await btn('다음').click();await btn('탐험 지도로').click();await waitForScene(page,'.map-host');assert.equal(await page.locator('.map-resident').count(),0);
+ await mkdir('.tmp/screens',{recursive:true});await navigate(page,base,'main');if(!process.env.RESUME_FLOW){assert.equal(await btn('첫 관찰 바로 시작').count(),1,'the quick start sits beside the full expedition');await btn('전체 탐험').click();await skipFilm(page);await btn('다음').click();await btn('다음').click();await btn('탐험 지도로').click();await waitForScene(page,'.map-host');assert.equal(await page.locator('.map-resident').count(),0);
  await btn('버섯숲 표본실로 가기').click();await page.locator('.screen-fungi-field').waitFor();
  // Quiz records stay disabled until every question has a correct answer.
  await page.locator('.inquiry-loading').waitFor({state:'detached'});

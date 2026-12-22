@@ -10,7 +10,7 @@ try{
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:10*1024*1024/8,uploadThroughput:5*1024*1024/8});
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   const started=Date.now();await page.goto(base+'/#/main');
-  await page.getByRole('button',{name:'탐험 시작',exact:true}).waitFor();
+  await page.getByRole('button',{name:'전체 탐험',exact:true}).waitFor();
   await page.waitForFunction(()=>document.fonts.status==='loaded'&&[...document.images].every(i=>i.complete));
   const ready=Date.now()-started;
   const res=await page.evaluate(()=>{const e=performance.getEntriesByType('resource');return {bytes:e.reduce((s,r)=>s+(r.transferSize||0),0)+(performance.getEntriesByType('navigation')[0]?.transferSize||0),requests:e.length+1,external:e.filter(r=>new URL(r.name).origin!==location.origin).length};});

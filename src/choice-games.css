@@ -173,3 +173,7 @@
 @media(max-width:380px){
  .lamp-food-name{font-size:15px}
 }
+/* 2026-12-22: each sorted case shows its group of living things and the reason it helps or harms. */
+.case-group{display:inline-block;padding:0 8px;border-radius:999px;background:var(--forest-514);color:var(--white);font-size:.88em;font-weight:800;white-space:nowrap}
+.choice-chip.has-reason{flex-wrap:wrap;max-width:100%;border-radius:16px;padding:6px 14px 6px 8px;text-align:left}
+.chip-reason{flex:1 1 100%;font-weight:600;line-height:1.35;word-break:keep-all}

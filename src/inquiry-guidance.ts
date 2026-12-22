@@ -20,9 +20,10 @@ export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
    else if(pending)action=`‘${pending.label}’ 카드를 버섯·둘 다·곰팡이 중 알맞은 칸으로 끌어 놓아요.`;
   }else if(pending)action=['M4-3','M4-4'].includes(task.id)?'카드를 읽고 알맞은 쪽으로 보내요.':'자료를 읽고 답을 골라요. 맞히면 ‘다음 문제’를 눌러요.';
  }else if(task.kind==='microscope'){
-  total=2;done=Number(r.level>=2)+Number(r.capture);
+  const picked=!task.features||!!r.completedAt||task.features.some(f=>f.id===r.assignments.feature);
+  total=task.features?3:2;done=Number(r.level>=2)+Number(r.capture)+Number(!!task.features&&r.capture&&picked);
   const feature=task.organism==='mushroom'?'주름을':task.organism==='mold'?'곰팡이의 생김새를':'해캄의 생김새를';
-  if(r.capture)action=issues.length?'‘다시 관찰하기’를 눌러 초점을 확인하고 새 관찰 사진을 남겨요.':'관찰 사진을 남겼어요. 발견 기록하기를 눌러요.';
+  if(r.capture)action=!picked?'관찰 사진을 남겼어요. 내가 본 특징 한 가지를 골라요.':issues.length?'‘다시 관찰하기’를 눌러 초점을 확인하고 새 관찰 사진을 남겨요.':'관찰 사진을 남겼어요. 발견 기록하기를 눌러요.';
   else if(r.level<2)action=`사진 위에서 돋보기를 움직여 ${feature} 살펴본 뒤 ‘현미경으로 관찰하기’를 눌러요.`;
   else if(Math.abs(r.focus-65)>12)action='‘초점’을 움직여 사진을 선명하게 만들어요.';
   else action='선명한 모습을 살펴본 뒤 ‘관찰 사진 남기기’를 눌러요.';

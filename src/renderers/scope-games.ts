@@ -3,7 +3,7 @@ import type {InquiryRecord,InquiryTask} from '../inquiry-model';
 import type {Point} from '../model';
 import {artFor} from '../artAssets';
 import {featureAt} from '../observation';
-import {el,button} from '../ui';
+import {el,button,choices} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
 // 2026-11-21: the board-screen layout (quiz-task: centred work area) lives in quiz-board.css; without this import it only arrived
@@ -50,8 +50,9 @@ export function mountScopeGame(host:HTMLElement,task:InquiryTask,record:InquiryR
   const lensView=el('div','lens-view');const photo=el('img','lens-photo');photo.src=artFor('mushroom')!.src;photo.alt=artFor('mushroom')!.label;photo.draggable=false;
   const lens=el('div','lens-glass');const handle=el('img','lens-handle');handle.src='assets/ui/hand-lens.webp';handle.alt='';handle.draggable=false;lens.append(handle);
   lensView.append(photo,lens);pic.src=artFor('mushroomSpores')!.src;
-  let lp:Point={x:.22,y:.82},dwell:ReturnType<typeof setTimeout>|undefined,found=false;
-  const placeLens=(p:Point)=>{lp={x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};
+  let lp:Point={x:.22,y:.82},dwell:ReturnType<typeof setTimeout>|undefined,found=false,seek=true;
+  /** seek=false: the lens was sent to a named place other than the gills, so its wide glass must not count as finding them. */
+  const placeLens=(p:Point,gills=true)=>{seek=gills;lp={x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};
   const b=lensView.getBoundingClientRect();
   lens.style.left=lp.x*100+'%';
   lens.style.top=lp.y*100+'%';
@@ -61,7 +62,7 @@ export function mountScopeGame(host:HTMLElement,task:InquiryTask,record:InquiryR
   lens.style.backgroundPosition=`${-lp.x*b.width*2.4+d}px ${-lp.y*b.height*2.4+d}px`;
    // The glass counts as on the gills when they show anywhere in the inner part of the circle, not only under its centre.
    const rx=d*.45/b.width,ry=d*.45/b.height;
-   const on=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].some(([x,y])=>featureAt('mushroom',{x:lp.x+x*rx,y:lp.y+y*ry})==='gills');
+   const on=seek&&[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].some(([x,y])=>featureAt('mushroom',{x:lp.x+x*rx,y:lp.y+y*ry})==='gills');
    lens.classList.toggle('is-on',on||found);clearTimeout(dwell);
    if(on&&!found)dwell=setTimeout(markFound,dragging?450:0);};
   // 2026-11-18: finding the gills no longer jumps on by itself; a button moves to the microscope when the child is ready.
@@ -69,6 +70,11 @@ export function mountScopeGame(host:HTMLElement,task:InquiryTask,record:InquiryR
   const toMicroscope=()=>{if(disposed||record.level>=2)return;playEffect('click');lensView.classList.add('zoom-out');later(()=>{record.level=2;record.focus=65;record.light=65;hooks.changed();paint();},prefersStill()?0:900);};
   const prefersStill=()=>document.documentElement.classList.contains('reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dragging=false;
+  // 2026-12-22: the lens also jumps to a named place with one tap, for learners who cannot drag.
+  const spotBox=el('div','lens-spots');spotBox.setAttribute('role','group');spotBox.setAttribute('aria-label','돋보기 옮기기');
+  spotBox.append(el('span','lens-spots-label','돋보기 옮기기'),...([['갓 위',{x:.5,y:.08}],['갓 아래',{x:.36,y:.42}],['자루',{x:.5,y:.72}]] as [string,Point][]).map(([label,p])=>button(label,()=>{if(disposed||record.level>=2)return;playEffect('click');placeLens(p,label==='갓 아래');})));
+  const chosen=()=>!!record.completedAt||task.features!.some(f=>f.id===record.assignments.feature);
+  const featureBox=()=>{const box=choices(task.features!,record.assignments.feature||'',id=>{if(disposed)return;record.assignments.feature=id;hooks.changed();playEffect('click');paint();});box.classList.add('feature-choices');box.setAttribute('role','group');box.setAttribute('aria-label','내가 본 특징 고르기');return [el('p','feature-ask','내가 본 특징 한 가지를 골라요'),box];};
   lensView.onpointerdown=e=>{if(e.button!==0||record.level>=2)return;dragging=true;lensView.setPointerCapture(e.pointerId);const b=lensView.getBoundingClientRect();placeLens({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});};
   lensView.onpointermove=e=>{if(!dragging)return;const b=lensView.getBoundingClientRect();placeLens({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});};
   lensView.onpointerup=()=>{dragging=false;placeLens(lp);};lensView.onpointercancel=()=>{dragging=false;};
@@ -82,11 +88,12 @@ export function mountScopeGame(host:HTMLElement,task:InquiryTask,record:InquiryR
   paint=()=>{
    const phase=record.capture?'done':record.level>=2?'spores':'lens';root.dataset.phase=phase;root.classList.toggle('is-found',found&&phase==='lens');
    stage.replaceChildren(phase==='lens'?lensView:eye,panel);
-   tip.textContent=phase==='lens'?(found?'✅ 주름을 찾았어요! 「현미경으로 보기」를 눌러요':'🔍 돋보기를 끌어 갓 아래를 살펴봐요'):phase==='spores'?`✨ 작은 알갱이(포자)를 누르거나 관찰 확인 버튼으로 기록해요 · ${Math.min(3,record.marks.length)} / 3`:'👉 「발견 기록하기」를 눌러 기록을 남겨요';
+   tip.textContent=phase==='lens'?(found?'✅ 주름을 찾았어요! 「현미경으로 보기」를 눌러요':'🔍 돋보기를 끌거나 톡 눌러 갓 아래를 살펴봐요'):phase==='spores'?`✨ 작은 알갱이(포자)를 누르거나 관찰 확인 버튼으로 기록해요 · ${Math.min(3,record.marks.length)} / 3`:chosen()?'👉 「발견 기록하기」를 눌러 기록을 남겨요':'✏️ 내가 본 특징 한 가지를 골라요';
    if(phase!=='lens'){marks.replaceChildren();record.marks.forEach(m=>pin(m,'scope-spore','✨'));}
-   panel.replaceChildren(progress([['돋보기로 주름 찾기',found||record.level>=2],['현미경으로 포자 관찰하기',record.capture],['관찰 사진 남기기',record.capture]]),...phase==='lens'&&found?
-     [button('현미경으로 보기 ▶',toMicroscope,'primary scope-next')]:[],...phase==='spores'?[el('p','scope-fact','주름 가장자리에 붙은 작은 알갱이(포자)를 살펴봐요.'),button('작은 알갱이(포자)를 확인했어요',()=>capture('이 버섯 모형의 주름에 붙은 작은 알갱이가 포자야. 관찰 사진을 남겼어.'),'primary spore-observe')]:[],...phase==='done'?[el('p','scope-fact','주름에 붙은 아주 작은 알갱이가 포자예요. 포자가 알맞은 곳에 닿으면 새 버섯이 자랄 수 있어요.')]:[]);
-   if(phase==='lens')requestAnimationFrame(()=>placeLens(lp));
+   panel.replaceChildren(progress([['돋보기로 주름 찾기',found||record.level>=2],['현미경으로 포자 관찰하기',record.capture],['관찰 사진 남기기',record.capture],['본 특징 고르기',record.capture&&chosen()]]),...phase==='lens'?[spotBox]:[],...phase==='lens'&&found?
+     [button('현미경으로 보기 ▶',toMicroscope,'primary scope-next')]:[],...phase==='spores'?[el('p','scope-fact','주름 가장자리에 붙은 작은 알갱이(포자)를 살펴봐요.'),button('작은 알갱이(포자)를 확인했어요',()=>capture('이 버섯 모형의 주름에 붙은 작은 알갱이가 포자야. 관찰 사진을 남겼어.'),'primary spore-observe')]:[],// A record finished before the feature question keeps the fact it always showed.
+     ...phase==='done'?(record.completedAt&&!record.assignments.feature?[el('p','scope-fact','주름에 붙은 아주 작은 알갱이가 포자예요. 포자가 알맞은 곳에 닿으면 새 버섯이 자랄 수 있어요.')]:featureBox()):[]);
+   if(phase==='lens')requestAnimationFrame(()=>placeLens(lp,seek));
   };
   void Promise.all([photo,pic,handle,frame].map(i=>i.decode())).then(()=>{if(disposed)return;root.inert=false;paint();hooks.ready(true);},()=>{if(!disposed)hooks.ready(false);});
  }else{
