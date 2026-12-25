@@ -868,34 +868,34 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 3.03
   },
   "villain-M5-1": {
-    "src": "assets/audio/voice/lens/villain-M5-1.mp3",
-    "text": "네 해결 장치를 시험까지 했다고? 내 흐림 필터도 뚫렸잖아!",
+    "src": "assets/audio/voice/lens/villain-M5-1-v2.mp3",
+    "text": "요구르트에 빵에 퇴비까지 만들었어? 유산균을 숨겨 놨는데!",
     "speaker": "lens",
-    "duration": 4.49
+    "duration": 5.43
   },
   "villain-M5-2": {
-    "src": "assets/audio/voice/lens/villain-M5-2.mp3",
-    "text": "내 장난에도 시험 기록이 필요하겠군!",
+    "src": "assets/audio/voice/lens/villain-M5-2-v2.mp3",
+    "text": "나도 빵 한 조각만 줘! 눈으로만 먹기 싫어!",
     "speaker": "lens",
-    "duration": 2.56
+    "duration": 4.31
   },
   "villain-M5-3": {
-    "src": "assets/audio/voice/lens/villain-M5-3.mp3",
-    "text": "앗, 조립 부품이 제자리로!",
+    "src": "assets/audio/voice/lens/villain-M5-3-v2.mp3",
+    "text": "앗, 숨긴 유산균 가루가 솔솔!",
     "speaker": "lens",
-    "duration": 1.88
+    "duration": 3.45
   },
   "villain-M5-4": {
-    "src": "assets/audio/voice/lens/villain-M5-4.mp3",
-    "text": "시험 결과가 또렷해지잖아!",
+    "src": "assets/audio/voice/lens/villain-M5-4-v2.mp3",
+    "text": "빵 반죽까지 빵빵하게 부풀잖아!",
     "speaker": "lens",
-    "duration": 2.04
+    "duration": 3.45
   },
   "villain-M5-5": {
-    "src": "assets/audio/voice/lens/villain-M5-5.mp3",
-    "text": "쳇, BIO 작업실은 돌려줄게!",
+    "src": "assets/audio/voice/lens/villain-M5-5-v2.mp3",
+    "text": "쳇, 작업실은 돌려줄게. 다음엔 나도 같이 만들래!",
     "speaker": "lens",
-    "duration": 2.48
+    "duration": 5.51
   },
   "toto-101": {
     "src": "assets/audio/voice/toto/toto-101.mp3",
