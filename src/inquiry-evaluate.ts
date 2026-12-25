@@ -19,6 +19,8 @@ export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
  }
  if(task.kind==='sample'&&(r.sequence!==3||!['edge','plant'].includes(r.assignments.site)))issues.push(task.feedback);
  if(task.kind==='track'&&!validTrackPair(r))issues.push(task.feedback);
+ // 2026-12-25: a new comparison also taps where the paramecium moved to; records finished before this stay finished.
+ if(task.kind==='track'&&validTrackPair(r)&&!r.completedAt&&r.assignments.moved!=='yes')issues.push('두 사진을 겹쳐 보고 짚신벌레가 옮겨 간 곳을 눌러요.');
  if(task.kind==='track'&&current&&!r.marks.some(p=>markValid(task,r,p)))issues.push('현미경으로 크게 보고, 짚신벌레를 움직이게 하는 몸 둘레의 가는 털을 표시해요.');
  if(task.kind==='timeline'){
   if(!validTimelinePair(r))issues.push('이전과 이후를 서로 다른 순서로 고정해요.');

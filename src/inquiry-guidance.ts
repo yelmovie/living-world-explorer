@@ -31,8 +31,10 @@ export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
   total=3;done=Number(!!r.assignments.site)+Number(r.sequence>=2)+Number(r.sequence===3);action=!r.assignments.site?'‘물가 가까이’와 ‘물풀 가까이’ 중 조사할 장소를 눌러요.':r.sequence<2?'‘한 방울 채집’을 눌러 물을 떠요.':r.sequence===2?'‘한 방울 옮기기’를 눌러 관찰할 표본을 준비해요.':action;
  }else if(task.kind==='track'){
   const cilia=r.v===2,paired=r.pins.length===2&&Number.isFinite(r.pins[0])&&Number.isFinite(r.pins[1])&&Math.abs(r.pins[1]-r.pins[0])>=3;
-  total=cilia?3:2;done=Number(Number.isFinite(r.pins[0]))+Number(cilia?paired:!issues.length)+Number(cilia&&!issues.length);
-  action=!Number.isFinite(r.pins[0])?'‘처음 사진 찍기’를 눌러 첫 모습을 남겨요.':!paired?(Math.abs(r.time-r.pins[0])>=3?'‘나중 사진 찍기’를 눌러 두 사진을 비교해요.':'움직임을 보거나 ‘움직인 모습 보기’를 누른 뒤 나중 사진을 찍어요.'):issues.length&&cilia?(r.level<2?'두 순간의 위치를 비교하고 현미경으로 더 가까이 봐요.':'확대된 몸 둘레를 살펴보고 가는 털이 보이는 곳을 눌러 표시해요.'):action;
+  const tapMoved=!r.completedAt,moved=r.assignments.moved==='yes';
+  const steps=[Number.isFinite(r.pins[0]),cilia||tapMoved?paired:!issues.length,...tapMoved?[paired&&moved]:[],...cilia?[!issues.length]:[]];
+  total=steps.length;done=steps.filter(Boolean).length;
+  action=!Number.isFinite(r.pins[0])?'‘처음 사진 찍기’를 눌러 첫 모습을 남겨요.':!paired?(Math.abs(r.time-r.pins[0])>=3?'‘나중 사진 찍기’를 눌러 두 사진을 비교해요.':'움직임을 보거나 ‘움직인 모습 보기’를 누른 뒤 나중 사진을 찍어요.'):tapMoved&&!moved?'겹친 사진에서 짚신벌레가 옮겨 간 곳을 눌러요.':issues.length&&cilia?(r.level<2?'두 순간의 위치를 비교하고 현미경으로 더 가까이 봐요.':'확대된 몸 둘레를 살펴보고 가는 털이 보이는 곳을 눌러 표시해요.'):action;
  }else if(task.kind==='timeline'){
   const marked=r.marks.length>0&&r.marks.every(p=>markValid(task,r,p));
   total=3;done=Number(validTimelinePair(r))+Number(marked)+Number(r.opened.includes('process'));

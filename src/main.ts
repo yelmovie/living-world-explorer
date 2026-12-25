@@ -145,7 +145,7 @@ async function examples(){const a=makeAttempt();for(const task of inquiryTasks){
  r.clean=true;if(task.kind==='microscope'){r.level=2;r.focus=65;r.capture=true;if(task.features)r.assignments.feature=task.features[0].id;r.marks=task.organism==='mushroom'?[{x:.506,y:.201}]:task.organism==='mold'?[{x:.38,y:.17},{x:.36,y:.5}]:[{x:.4,y:.3}];}
  if(task.kind==='sample'){r.sequence=3;
  r.assignments.site='plant';}
- if(task.kind==='track'){r.pins=[0,5];
+ if(task.kind==='track'){r.pins=[0,5];r.assignments.moved='yes';
  r.level=2;
  r.marks=[{x:.17,y:.501}];}
  if(isGermTask(task)){r.assignments=germExample(task);}

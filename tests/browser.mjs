@@ -44,5 +44,7 @@ export async function waitSaved(page,predicate){await page.waitForTimeout(220);f
 export async function setRange(page,label,value){await page.getByRole('slider',{name:label,exact:true}).evaluate((n,v)=>{n.value=String(v);n.dispatchEvent(new Event('input',{bubbles:true}));},value);}
 export async function choose(page,label,text){await button(page,label).click();await page.getByRole('dialog').last().getByRole('button',{name:text,exact:true}).click();}
 export const linkCard=(page,id)=>page.locator(`[data-link-item="${id}"]`);
+// 2026-12-25: M2-3 asks where the paramecium moved to on the two photos laid over each other; data-goal is one right spot.
+export const tapMoved=async page=>{const c=page.locator('.track-compare canvas');await c.waitFor();const [gx,gy]=(await c.getAttribute('data-goal')).split(',').map(Number);const b=await c.boundingBox();await page.mouse.click(b.x+gx*b.width,b.y+gy*b.height);await page.locator('.track-compare').waitFor({state:'detached'});};
 export const linkTarget=(page,id)=>page.locator(`[data-link-target="${id}"]`);
 export async function tapCanvas(page,x,y){const c=page.locator('.expedition-canvas-host canvas');const r=await c.boundingBox();if(!r)throw Error('inquiry canvas missing');await page.mouse.click(r.x+r.width*x,r.y+r.height*y);}

@@ -24,6 +24,7 @@ import {mountTotoHint} from '../toto-hint';
 import '../inquiry-controls.css';
 import '../inquiry-simplified.css';
 import {termChips} from './inquiry-evidence';
+import {trackCompare} from '../track-compare';
 const withEul=(word:string)=>{const code=word.charCodeAt(word.length-1)-0xac00;return word+(code<0||code>11171?'을(를)':code%28?'을':'를');};
 
 const AUTO_RATE=2;
@@ -224,7 +225,8 @@ export function inquiryScene(ctx:Context,stage:Stage){
    const found=r.marks.filter(p=>markValid(task,r,p)).length;
    const choice=el('div','cilia-choice');
    if(!found)choice.append(paragraph('가는 털은 어디에 있나요?'),
-    button('몸 둘레',()=>{if(addMark(task,r,{x:.17,y:.501})){paint();controls();playEffect('snap');recordButton?.focus({preventScroll:true});}},'primary'),
+    // 2026-12-25: both answers look the same, so the colour no longer gives the answer away.
+    button('몸 둘레',()=>{if(addMark(task,r,{x:.17,y:.501})){paint();controls();playEffect('snap');recordButton?.focus({preventScroll:true});}}),
     button('몸 안쪽',()=>info('그림에서 몸 바깥의 잔털을 살펴봐요.')));
    // 2026-11-17: the question gives way to the count once a mark is placed; undo appears only when there is something to undo.
    tools.append(found?paragraph(`현미경 · 몸 둘레 표시 ${found}곳`):choice,...r.marks.length?[button('표시 되돌리기',()=>{r.marks.pop();paint();controls();},'secondary')]:[],button('움직임 다시 보기',()=>{r.level=0;paint();controls();}));
@@ -234,19 +236,24 @@ export function inquiryScene(ctx:Context,stage:Stage){
     if(Number.isFinite(at)){const picture=el('img');picture.src=`assets/study/live/paramecium-${String(Math.max(0,Math.min(20,Math.round(at*2)))).padStart(2,'0')}.webp`;picture.alt=(i===0?'처음':'나중')+'에 찍은 같은 짚신벌레의 위치';card.append(picture);card.classList.add('is-taken');}
     else card.append(el('span','track-photo-empty',i===0?'① 처음 모습':'② 움직인 뒤'));
     card.append(caption);photos.append(card);
-   }tools.append(photos);
+   }
+   // 2026-12-25: once both photos are taken the learner taps where it moved to, on the photos laid over each other.
+   const moved=r.assignments.moved==='yes'||!!r.completedAt;
+   if(!validTrackPair(r)||moved)tools.append(photos);
    const moment=()=>Math.round(trackPlay&&liveTime!==undefined?liveTime:r.time);
    const halt=()=>{if(trackPlay){r.time=moment();trackPlay=false;liveTime=undefined;view?.setPlaying(false);}};
    if(!Number.isFinite(r.pins[0])){
-    tools.append(button('처음 사진 찍기',()=>{const at=moment();halt();r.pins=[at];r.time=at;trackPlay=!reducedMotion(ctx.state.settings.reduced);paint();controls();if(trackPlay)view?.setPlaying(true);playEffect('capture');},'primary'));
+    tools.append(button('처음 사진 찍기',()=>{const at=moment();halt();r.pins=[at];delete r.assignments.moved;r.time=at;trackPlay=!reducedMotion(ctx.state.settings.reduced);paint();controls();if(trackPlay)view?.setPlaying(true);playEffect('capture');},'primary'));
    }else if(!validTrackPair(r)){
     const toggle=button(trackPlay?'잠깐 멈추기':'움직임 보기',()=>{if(trackPlay){halt();view?.setPreview(true);paint();controls();}else{trackPlay=true;view?.setPlaying(true);controls();updateStatus();}},'secondary');
     const advance=button('움직인 모습 보기',()=>{halt();const first=r.pins[0];r.time=first<=5?first+5:first-5;view?.setPreview(true);paint();controls();playEffect('page-turn');},'secondary');
     trackCapture=button('나중 사진 찍기',()=>{const at=moment();if(Math.abs(at-r.pins[0])<3)return info('움직인 모습 보기를 누른 뒤 나중 사진을 찍어요.');halt();r.time=at;r.pins[1]=at;view?.setPreview(false);paint();controls();playEffect('capture');},'primary',Math.abs(moment()-r.pins[0])<3);
     tools.append(toggle,advance,trackCapture);
    }else{
-    tools.append(paragraph('두 사진에서 위치가 달라졌나요?','track-compare-question'));
-    if(r.v===2)tools.append(button('현미경으로 움직임의 비밀 찾기',()=>{halt();r.level=2;paint();controls();playEffect('capture');},'primary'));
+    tools.append(paragraph(moved?'짚신벌레가 옮겨 갔어요!':'두 사진에서 위치가 달라졌나요?','track-compare-question'));
+    if(!moved)tools.append(trackCompare(r.pins,()=>{r.assignments.moved='yes';paint();controls();playEffect('snap');info('맞아요. 나중 사진에서 몸이 옮겨 갔어요.','success');},
+     ()=>{r.misses++;save();playEffect('retry');info('점선 안은 처음 자리예요. 몸이 점선 밖으로 나온 쪽을 찾아봐요.');}));
+    else if(r.v===2)tools.append(button('현미경으로 움직임의 비밀 찾기',()=>{halt();r.level=2;paint();controls();playEffect('capture');},'primary'));
    }
   }else if(task.kind==='timeline'){
    if(!validTimelinePair(r))tools.append(slider('관찰 순서',0,3,1,r.time,v=>{r.time=v;view?.setPreview(true);paint();}),

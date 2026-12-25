@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget} from './browser.mjs';
+import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget,tapMoved} from './browser.mjs';
 import {playGerm} from './germ-play.mjs';
 import {yogurtRegressions} from './yogurt-regression.mjs';
 import {inquiryTasks,stageRoutes,names} from './curriculum.mjs';
@@ -83,7 +83,7 @@ async function completeTask(task,replay=false){
   await setRange(page,'초점',65);await btn('관찰 사진 남기기').click();await btn('다시 관찰하기').waitFor();if(task.features)await btn(task.features[0].label).click();
  }
  if(task.kind==='sample'){await btn('물풀 가까이').click();for(const label of ['한 방울 채집','한 방울 옮기기'])await btn(label).click();}
- if(task.kind==='track'){if(await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).count())await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).click();await page.getByRole('button',{name:'움직인 모습 보기',exact:true}).click();await page.getByRole('button',{name:'나중 사진 찍기',exact:true}).click();
+ if(task.kind==='track'){if(await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).count())await page.getByRole('button',{name:'처음 사진 찍기',exact:true}).click();await page.getByRole('button',{name:'움직인 모습 보기',exact:true}).click();await page.getByRole('button',{name:'나중 사진 찍기',exact:true}).click();await tapMoved(page);
   // A 440px-wide specimen fits inside the circular eyepiece without losing its cilia.
   await btn('현미경으로 움직임의 비밀 찾기').click();await btn('움직임 다시 보기').waitFor();
   await btn('몸 안쪽').click();assert.ok(await btn('발견 기록하기').isDisabled());
