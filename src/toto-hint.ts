@@ -9,15 +9,16 @@ export function totoSay(from:Element,say:TotoSay){from.dispatchEvent(new CustomE
 
 /** 2026-11-16: the rabbit guide Toto. Tap for a hint, tap again for a clearer one; he pops up by himself after a mistake
  * and wiggles when the learner has not touched anything for a while. */
-export function mountTotoHint(shell:HTMLElement,task:InquiryTask):HTMLElement{
- const hints=task.hints!;
+export function mountTotoHint(shell:HTMLElement,task:InquiryTask,stepHints?:()=>string[]|undefined):HTMLElement{
+ // 2026-12-25: a step can have its own hints (M2-3 tapping the moved spot); otherwise the task's.
+ const hints=()=>stepHints?.()??task.hints!;
  const box=el('div','toto-hint');
  const toggle=el('button','toto-hint-toggle');toggle.type='button';toggle.setAttribute('aria-label','토토에게 힌트 듣기');toggle.setAttribute('aria-expanded','false');
  const face=el('img');face.src='assets/characters/companion-portrait.webp';face.alt='';face.draggable=false;
  toggle.append(face,el('span','toto-hint-label','토토 힌트'));
  const bubble=el('div','toto-bubble');bubble.hidden=true;bubble.setAttribute('role','status');
  const name=el('strong','toto-bubble-name','토토');const text=el('p','toto-bubble-text');
- const more=button('더 알려줘',()=>{level=1;show(hints[1],'hint');},'toto-more');
+ const more=button('더 알려줘',()=>{level=1;show(hints()[1],'hint');},'toto-more');
  const close=el('button','toto-close','×');close.type='button';close.setAttribute('aria-label','힌트 닫기');close.onclick=()=>hide();
  bubble.append(close,name,text,more);box.append(bubble,toggle);
  let level=0,timer:ReturnType<typeof setTimeout>|undefined,idle:ReturnType<typeof setTimeout>|undefined;
@@ -43,7 +44,7 @@ export function mountTotoHint(shell:HTMLElement,task:InquiryTask):HTMLElement{
   bubble.style.left=`${t.right-b.left+14}px`;bubble.style.width=`${Math.max(240,end-12-t.right-14)}px`;bubble.style.bottom=`${b.bottom-f!.bottom}px`;bubble.style.minHeight=`${f!.height}px`;
  }
  function hide(){clearTimeout(timer);bubble.hidden=true;toggle.setAttribute('aria-expanded','false');stopNarration(voice);}
- toggle.onclick=()=>{if(!bubble.hidden&&bubble.dataset.mood==='hint'){hide();return;}level=0;show(hints[0],'hint');playEffect('hint');};
+ toggle.onclick=()=>{if(!bubble.hidden&&bubble.dataset.mood==='hint'){hide();return;}level=0;show(hints()[0],'hint');playEffect('hint');};
  const listen=new AbortController();
  shell.addEventListener('toto-say',e=>{const say=(e as CustomEvent<TotoSay>).detail;if(say.mood!=='cheer')level=0;show(say.text,say.mood||'hint');},{signal:listen.signal});
  // A gentle wiggle after 20 s without touching the screen, never a pop-up that blocks the activity.

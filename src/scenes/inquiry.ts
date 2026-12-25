@@ -54,6 +54,8 @@ b.setAttribute('aria-expanded','false');
 b.append(pic,el('span','','토토에게 힌트'));
 box.append(b,talk);
 return box;}
+/** 2026-12-25: Toto's hints while the learner taps, on the overlaid photos, where the paramecium moved to (M2-3). */
+const TRACK_TAP_HINTS=['점선은 처음 자리야. 지금 짚신벌레가 있는 곳을 눌러 봐.','점선 밖으로 몸이 나온 쪽을 눌러 봐. 거기가 짚신벌레가 옮겨 간 곳이야.'];
 export function inquiryScene(ctx:Context,stage:Stage){
  const progress=ctx.attempt.inquiry;const list=tasksFor(stage);let index=progress.current[stage]??0;index=Math.max(0,Math.min(3,index));const task=list[index];const r=progress.records[task.id]??=prepareInquiry(task);let disposed=false;ctx.cleanup(()=>disposed=true);
  // 2026-12-25: a save from before the 「옮겨 간 곳」 tap can sit in the microscope; open the overlay that step now asks for.
@@ -508,7 +510,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
  footer.insertBefore(stepper,next);
 
  if(linking&&!quiz)left.append(badge);
- if(task.hints)left.prepend(mountTotoHint(ctx.host,task));
+ if(task.hints)left.prepend(mountTotoHint(ctx.host,task,()=>task.kind==='track'&&!r.completedAt&&r.level<2&&validTrackPair(r)&&r.assignments.moved!=='yes'?TRACK_TAP_HINTS:undefined));
 }
 
 /** 새 낱말 chips: the concept words a discovery introduced. */

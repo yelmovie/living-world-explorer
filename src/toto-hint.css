@@ -32,3 +32,6 @@
 .toto-hint.is-inline .toto-hint-label{display:none}
 .toto-hint.is-inline .toto-hint-toggle{padding-right:2px}
 @media(max-height:480px){.toto-hint.is-inline>.toto-bubble{padding-block:3px}.toto-hint.is-inline .toto-bubble-text{font-size:17px;line-height:1.25}}
+/* While the M2-3 overlay is the thing to tap, the side-column bubble opens to Toto's left, over the two photos. */
+.expedition-shell:has(.track-compare) .toto-hint:not(.is-inline)>.toto-bubble{left:auto;right:calc(100% + 14px);bottom:0}
+.expedition-shell:has(.track-compare) .toto-hint:not(.is-inline)>.toto-bubble::after{left:auto;right:-14px;bottom:17px;border:12px solid transparent;border-left:14px solid #f1b8c9;border-right:0}

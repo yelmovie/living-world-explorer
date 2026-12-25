@@ -1562,5 +1562,35 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "text": "아무것도 넣지 않으니 반죽이 그대로야. 이번엔 다른 카드로 해 볼까?",
     "speaker": "toto",
     "duration": 5.36
+  },
+  "toto-same-M5-1-milk-20261225": {
+    "src": "assets/audio/voice/toto/toto-same-M5-1-milk-20261225.mp3",
+    "text": "예상이 맞았어! 아무것도 넣지 않으니 우유가 그대로야. 이번엔 넣을 것을 바꿔 볼까?",
+    "speaker": "toto",
+    "duration": 6.87
+  },
+  "toto-same-M5-1-water-20261225": {
+    "src": "assets/audio/voice/toto/toto-same-M5-1-water-20261225.mp3",
+    "text": "예상이 맞았어! 아무것도 넣지 않은 물은 그대로야. 이번엔 재료를 하나씩 바꿔 볼까?",
+    "speaker": "toto",
+    "duration": 7.03
+  },
+  "toto-same-M5-1-lactic-20261225": {
+    "src": "assets/audio/voice/toto/toto-same-M5-1-lactic-20261225.mp3",
+    "text": "예상이 맞았어! 물에는 유산균이 이용할 당이 거의 없어서 그대로야. 이번엔 컵에 부을 것을 바꿔 볼까?",
+    "speaker": "toto",
+    "duration": 8.23
+  },
+  "toto-hint-M2-3-tap-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-3-tap-1-20261225.mp3",
+    "text": "점선은 처음 자리야. 지금 짚신벌레가 있는 곳을 눌러 봐.",
+    "speaker": "toto",
+    "duration": 4.65
+  },
+  "toto-hint-M2-3-tap-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-3-tap-2-20261225.mp3",
+    "text": "점선 밖으로 몸이 나온 쪽을 눌러 봐. 거기가 짚신벌레가 옮겨 간 곳이야.",
+    "speaker": "toto",
+    "duration": 5.59
   }
 };

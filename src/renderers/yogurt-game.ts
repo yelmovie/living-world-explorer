@@ -23,6 +23,12 @@ const MISS:Record<string,string>={
  'milk+none':'우유 그대로야. 따뜻하게 두기만 해서는 우유가 바뀌지 않아. 우유를 바꿔 줄 무언가가 필요해!',
  'water+none':'아무것도 달라지지 않았어. 컵에 부을 것과 넣을 것을 하나씩 바꿔 가며 다시 해 봐!',
 };
+/** 2026-12-25: a right prediction of an unchanged cup is not a mistake; Toto says so and points to the next try. */
+const SAME:Record<string,string>={
+ 'milk+none':'예상이 맞았어! 아무것도 넣지 않으니 우유가 그대로야. 이번엔 넣을 것을 바꿔 볼까?',
+ 'water+none':'예상이 맞았어! 아무것도 넣지 않은 물은 그대로야. 이번엔 재료를 하나씩 바꿔 볼까?',
+ 'water+lactic':'예상이 맞았어! 물에는 유산균이 이용할 당이 거의 없어서 그대로야. 이번엔 컵에 부을 것을 바꿔 볼까?',
+};
 export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:InquiryRecord,hooks:InquiryHooks):InquiryView{
  let disposed=false,running=false,progress=0,raf=0,started=0,retrying=false;
  let completion:ReturnType<typeof setTimeout>|undefined,deadline:ReturnType<typeof setTimeout>|undefined;
@@ -89,8 +95,9 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
   running=false;root.classList.remove('is-running');
   run.status='completed';run.result=valid?'supported':'stopped';record.runResult=run.result;
   run.reflection=record.reflection=run.prediction===run.result?'matches':'differs';
-  hooks.changed();playEffect(valid?'success':'retry');
-  totoSay(root,valid?{text:(run.reflection==='matches'?'예상이 맞았어! ':'예상과 달랐지만 괜찮아. ')+task.success,mood:'cheer'}:{text:MISS[`${poured()}+${added()}`]||task.feedback,mood:'hint'});
+  const key=`${poured()}+${added()}`,same=!valid&&run.reflection==='matches';
+  hooks.changed();playEffect(valid?'success':same?'snap':'retry');
+  totoSay(root,valid?{text:(run.reflection==='matches'?'예상이 맞았어! ':'예상과 달랐지만 괜찮아. ')+task.success,mood:'cheer'}:{text:(same&&SAME[key])||MISS[key]||task.feedback,mood:'hint'});
   paint();
  }
  const show=(p:number)=>{const ok=designCorrect(task,record);made.style.opacity=String(ok?Math.max(0,Math.min(1,p*1.4-.4)):0);liquid.style.opacity=String(ok?1-Math.max(0,Math.min(1,p*1.4-.4)):1);ring.style.setProperty('--p',String(p));};
