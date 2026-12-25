@@ -166,7 +166,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
  };
  // DOM quizzes and observations load their own small renderers.
  const scene=():Promise<typeof import('../renderers/inquiry2d').mountInquiry>=>task.kind==='summary'?
-   import('../renderers/pond-summary').then(m=>(host,_task,_record,hooks)=>m.mountPondSummary(host,progress.records,hooks)):germ?import('../renderers/germ-games').then(m=>m.mountGermGame):scope?
+   import('../renderers/pond-summary').then(m=>(host,t,rec,hooks)=>m.mountPondSummary(host,t,rec,progress.records,hooks)):germ?import('../renderers/germ-games').then(m=>m.mountGermGame):scope?
    import('../renderers/scope-games').then(m=>m.mountScopeGame):brew?(task.id==='M5-1'?import('../renderers/yogurt-game').then(m=>m.mountYogurtGame):import('../renderers/build-games').then(m=>m.mountBuildGame)):task.kind==='microscope'?
    import('../renderers/simple-microscope').then(m=>m.mountMicroscope):task.id==='M1-4'?import('../renderers/fungi-sort').then(m=>m.mountFungiSort):['M4-3','M4-4'].includes(task.id)?
    import('../renderers/choice-games').then(m=>m.mountChoiceGame):lapse?import('../renderers/timeline-games').then(m=>m.mountTimelineGame):quiz?

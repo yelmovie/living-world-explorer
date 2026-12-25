@@ -97,10 +97,14 @@ async function completeTask(task,replay=false){
  if(task.kind==='review'){await btn('모든 세균이 해로울 것 같아요').click();for(const item of task.items){await btn(item.label).click();await page.locator('.source-preview').waitFor({state:'visible'});}assert.equal(await btn('자료 확인했어요').count(),0,'opening a source is reading it');await btn('모든 세균이 해로운 것은 아니에요').click();await btn('요구르트 만들기').click();assert.match(await page.locator('.inquiry-status').innerText(),/수정/);}
  if(task.kind==='publish'){await btn('요구르트').click();await btn('유산균의 작용').click();assert.ok((await page.getByLabel('내 소개 문장',{exact:true}).inputValue()).length>0,'selected case and action create an editable introduction');await page.getByLabel('내 소개 문장',{exact:true}).fill('특정 세균의 작용을 우유로 요구르트를 만드는 데 이용해요.');}
  if(task.kind==='summary'){
-  await page.getByRole('heading',{name:'해캄 관찰 기록',exact:true}).waitFor();
-  await page.getByRole('heading',{name:'짚신벌레 관찰 기록',exact:true}).waitFor();
-  await page.getByText('현미경 사진 기록',{exact:true}).waitFor();
-  await page.getByText('두 시점 비교 기록',{exact:true}).waitFor();
+  // 2026-12-25: the learner's three pond cards go on the 해캄 · 둘 다 · 짚신벌레 circles; judged once all three are down.
+  const put=async(card,zone)=>{await page.locator(`.pond-summary .fungi-card[data-link-item=${card}]`).click();await page.locator(`.pond-summary .fungi-zone[data-link-target=${zone}]`).click();};
+  await page.locator('.pond-summary .fungi-card').first().waitFor();assert.equal(await page.locator('.pond-summary .fungi-card').count(),3);
+  await put('pond-algae','spirogyra');await put('pond-water','both');assert.equal(await page.locator('.pond-summary .fungi-slot.is-checked').count(),0,'nothing is judged before the third card');
+  await put('pond-moving','both');await page.locator('.pond-summary .fungi-slot.is-placed').nth(1).waitFor();
+  assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),2,'only the wrong card goes back');
+  assert.match(await page.locator('.toto-bubble:not([hidden]) .toto-bubble-text').innerText(),/견주어/);
+  await put('pond-moving','paramecium');await page.locator('.pond-summary .fungi-venn.is-complete').waitFor();
   await page.screenshot({path:'.tmp/screens/pond-summary.png'});
   assert.equal(await page.locator('.link-board').count(),0);await btn('정리 마치기').click();
  }else{

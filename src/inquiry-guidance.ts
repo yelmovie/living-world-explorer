@@ -1,12 +1,12 @@
 import type {InquiryTask,InquiryRecord} from './inquiry-model';
 import {taskIssues} from './inquiry-evaluate';
 import {markValid} from './observation';
-import {validTimelinePair} from './inquiry-preparation';
+import {validTimelinePair,POND_CARDS,pondPlaced,pondSorted} from './inquiry-preparation';
 import {isGermTask,germGuidance} from './germ-lab';
 
 /** Guidance follows the saved learning evidence rather than click counts. */
 export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
- if(task.kind==='summary')return {action:'두 관찰 기록을 읽고 ‘정리 마치기’를 눌러요.',done:1,total:1,ready:true};
+ if(task.kind==='summary'){const ok=!!r.completedAt||pondSorted(r);return {action:ok?'‘정리 마치기’를 눌러 기록을 남겨요.':'내 관찰 기록 카드를 해캄·둘 다·짚신벌레 칸에 놓아요.',done:ok?POND_CARDS.length:pondPlaced(r),total:POND_CARDS.length,ready:ok};}
  if(isGermTask(task)){const g=germGuidance(task,r);return {...g,ready:g.done===g.total};}
  const issues=taskIssues(task,r);let action=issues[0]||'발견 기록하기를 눌러 다음 탐구로 가요.';
  let done=0,total=1;
