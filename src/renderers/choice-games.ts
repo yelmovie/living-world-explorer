@@ -202,7 +202,7 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
     // A sorted card keeps its place and shows why it helps or harms.
     b.classList.toggle('needs-why',whyPhase()&&!attached(it));
     if(placed(it)&&attached(it)&&(it.who||it.reason)&&!detail.dataset.why){detail.dataset.why='1';detail.replaceChildren(...(it.who?[el('b','case-group',it.group||''),document.createTextNode(' 까닭: '+it.who)]:reasonNodes(it)));if(it.feeding)b.setAttribute('aria-label',`${it.label}. ${it.group} 까닭: ${it.who||it.reason}`);}}
-   const why=whyPhase();lamps.hidden=why;whyRow.hidden=!why;tip.textContent=why?'까닭 카드를 골라 알맞은 사건 카드에 붙여요. 한 장은 남아요.':task.instruction;
+   const why=whyPhase();lamps.hidden=why;whyRow.hidden=!why;root.classList.toggle('is-why',why);tip.textContent=why?'까닭 카드를 골라 알맞은 사건 카드에 붙여요. 한 장은 남아요.':task.instruction;
    for(const {w,b} of whyCards){b.classList.toggle('is-used',used(w.id));b.classList.toggle('is-selected',whySel===w.id);b.setAttribute('aria-pressed',String(whySel===w.id));}
    for(const {t,z,chips} of zones){const its=items.filter(it=>placed(it)&&it.target===t.id);z.classList.toggle('is-lit',its.length>0);if(chips.childElementCount!==its.length)chips.replaceChildren(...its.map(it=>el('span','lamp-chip',it.feeding?.result||it.label)));}
    root.classList.toggle('is-armed',!!selected||!!whySel);root.classList.toggle('is-complete',items.every(placed)&&items.every(attached));paintDots();

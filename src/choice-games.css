@@ -173,7 +173,11 @@
  .choice-lamp{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
  .choice-lamp .choice-progress{grid-area:1/1;align-items:center}
  .choice-lamp .choice-tip{display:block;grid-area:1/2;font-size:16px;padding:3px 10px}
- .lamp-hand,.lamp-row{grid-column:1/-1}
+ .lamp-hand,.lamp-row,.why-row{grid-column:1/-1}
+}
+/* 2026-12-25: on short screens the reason step keeps each case card to one block: its title until a reason is attached, then the reason. */
+@media(max-height:599px){
+ .is-why .lamp-card.needs-why .lamp-card-detail,.is-why .lamp-card:not(.needs-why)>strong,.is-why .lamp-card:not(.needs-why)>.lamp-food-visual{display:none}
 }
 @media(max-height:480px){
  .lamp-food-card>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

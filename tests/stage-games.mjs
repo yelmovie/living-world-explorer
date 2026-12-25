@@ -9,7 +9,7 @@ import {inquiryTasks} from './curriculum.mjs';
 import {playGerm} from './germ-play.mjs';
 const base=process.env.APP_URL||'http://127.0.0.1:4173';
 const sizes=process.env.GAME_SIZES?JSON.parse(process.env.GAME_SIZES):[[1280,800],[915,412]];
-const routes={M1:['fungi-field','fungi-microscope'],M3:['bacteria-sources','bacteria-profile'],M4:['impact-investigation','impact-analysis']};
+const routes={M1:['fungi-field','fungi-microscope'],M2:['water-sampling','protist-observation'],M3:['bacteria-sources','bacteria-profile'],M4:['impact-investigation','impact-analysis']};
 const spores=[[0.482,0.3014],[0.4461,0.3708],[0.4406,0.4403]],moldTags={thread:[0.4813,0.3653],round:[0.5,0.6]},changes={bread:[0.536,0.654],leaf:[0.46,0.4486]};
 const browser=await launchBrowser();const errors=[];
 try{
@@ -80,7 +80,7 @@ try{
    await page.getByRole('button',{name:'다른 카드로 다시 해 보기',exact:true}).click();
    r=await run(right);assert.equal(r.runResult,'supported');assert.equal(r.reflection,'matches');await finished();
   }
-  console.log(`${width}x${height}: M1 lens·dial·sort, M3 zoom·catch·culture·exhibit, M4 swipe·lamp, M4 time-lapse·wipe, M5 oven·compost passed`);
+  console.log(`${width}x${height}: M1 lens·dial·sort, M3 zoom·catch·culture·exhibit, M4 lamp·reasons, M4 time-lapse·wipe, M5 oven·compost passed`);
   await context.close();
  }
  // A picture that fails to load leaves a retry button instead of a dead board (moved from interaction-review.mjs).

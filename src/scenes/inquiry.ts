@@ -112,7 +112,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   updateReadouts();
   const g=guidance(task,r,selectedCard);
   status.hidden=(linking||task.kind==='review')&&!sourcePreview.hidden;
-  counter.textContent=g.ready?(task.kind==='review'?(r.assignments.decision==='revise'?'✓ 생각 수정 · 기록 준비':'✓ 생각 유지 · 기록 준비'):'✓ 기록 준비 완료'):`${g.done} / ${g.total}`;
+  counter.textContent=g.ready?(task.kind==='review'&&r.assignments.initial?(r.assignments.decision==='revise'?'✓ 생각 수정 · 기록 준비':'✓ 생각 유지 · 기록 준비'):'✓ 기록 준비 완료'):`${g.done} / ${g.total}`;
   showMeter(g.done,g.total);
   const instruction=editingClaim?'두 자료를 떠올리며 내 주장을 다시 골라요.':editingAction?'고른 사례에 쓰인 생물의 작용을 다시 골라요.':running?'설계도에서 작용이 어느 칸까지 이어지는지 살펴봐요.':g.action;
   const moved=task.kind==='track'&&Number.isFinite(r.pins[0])&&Math.abs(Math.round(trackPlay&&liveTime!==undefined?liveTime:r.time)-r.pins[0])>=3;
