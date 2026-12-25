@@ -168,7 +168,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
  const scene=():Promise<typeof import('../renderers/inquiry2d').mountInquiry>=>task.kind==='summary'?
    import('../renderers/pond-summary').then(m=>(host,t,rec,hooks)=>m.mountPondSummary(host,t,rec,progress.records,hooks)):germ?import('../renderers/germ-games').then(m=>m.mountGermGame):scope?
    import('../renderers/scope-games').then(m=>m.mountScopeGame):brew?(task.id==='M5-1'?import('../renderers/yogurt-game').then(m=>m.mountYogurtGame):import('../renderers/build-games').then(m=>m.mountBuildGame)):task.kind==='microscope'?
-   import('../renderers/simple-microscope').then(m=>m.mountMicroscope):task.id==='M1-4'?import('../renderers/fungi-sort').then(m=>m.mountFungiSort):['M4-3','M4-4'].includes(task.id)?
+   import('../renderers/simple-microscope').then(m=>m.mountMicroscope):task.id==='M1-4'?import('../renderers/fungi-sort').then(m=>m.mountFungiSort):task.id==='M4-3'?
    import('../renderers/choice-games').then(m=>m.mountChoiceGame):lapse?import('../renderers/timeline-games').then(m=>m.mountTimelineGame):quiz?
    import('../renderers/quiz-board').then(m=>m.mountQuizBoard):import('../renderers/inquiry2d').then(m=>m.mountInquiry);
  void scene().then(async mount=>{await document.fonts.ready;
@@ -305,7 +305,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
    view?.animateRun(valid,finish);},'primary observation-play run-play',running||!r.prediction||!task.targets.every(t=>r.assignments[t.id])));
    if(run){const same=run.reflection==='matches';const verdict=paragraph(same?'내 예상과 같았어요!':'내 예상과 달랐어요. 결과를 보고 생각을 고쳤어요.','run-reflection');verdict.dataset.result=run.reflection;tools.append(verdict);}
   }else if(task.kind==='review'){
-   if(!r.assignments.initial)tools.append(choices([{id:'allbad',label:'모든 세균이 해로울 것 같아요'},{id:'somehelp',label:'도움이 되는 세균도 있을 것 같아요'}],'',v=>{r.assignments.initial=v;reflectClaim(r);save();controls();}));
+   if(!r.assignments.initial)tools.append(choices([{id:'allbad',label:'작은 생물은 모두 해로울 것 같아요'},{id:'somehelp',label:'도움을 주는 작은 생물도 있을 것 같아요'}],'',v=>{r.assignments.initial=v;reflectClaim(r);save();controls();}));
    else if(!task.items.every(it=>r.opened.includes(it.id)))task.items.forEach(it=>tools.append(button((r.opened.includes(it.id)?'✓ ':'')+it.label,()=>source(it.id))));
    else if(!r.assignments.claim||editingClaim){
     tools.append(paragraph('자료를 읽은 뒤, 내 주장','field-label'),choices(task.targets,r.assignments.claim||'',v=>{r.assignments.claim=v;editingClaim=false;sourcePreview.hidden=true;reflectClaim(r);save();controls();}));

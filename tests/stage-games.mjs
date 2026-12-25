@@ -45,15 +45,22 @@ try{
   await open('M1-4');await drag(linkCard(page,'cap'),linkTarget(page,'mold'));assert.match(await toto(),/줄무늬/);assert.notEqual((await rec('M1-4'))?.assignments.cap,'mold');
   await drag(linkCard(page,'cap'),linkTarget(page,'mushroom'));await linkCard(page,'hypha').tap();await linkTarget(page,'mold').tap();await drag(linkCard(page,'mycelium'),linkTarget(page,'both'));await drag(linkCard(page,'spread'),linkTarget(page,'both'));
   assert.deepEqual((await rec('M1-4')).assignments,{cap:'mushroom',hypha:'mold',mycelium:'both',spread:'both'});await finished();
+  // 2026-12-25 M2-4: three pond cards are judged together; only the wrong one goes back, with Toto's hint. One card is dragged.
+  {await open('M2-4');const put=async(card,zone)=>{await page.locator(`.pond-summary .fungi-card[data-link-item=${card}]`).click();await page.locator(`.pond-summary .fungi-zone[data-link-target=${zone}]`).click();};
+   await drag(page.locator('.pond-summary .fungi-card[data-link-item=pond-algae]'),page.locator('.pond-summary .fungi-zone[data-link-target=spirogyra]'));await put('pond-water','both');await put('pond-moving','both');await page.waitForTimeout(400);
+   assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),2,'only the wrong card goes back');assert.match(await toto(),/견주어/);
+   await put('pond-moving','paramecium');await page.locator('.pond-summary .fungi-venn.is-complete').waitFor();
+   assert.deepEqual(Object.fromEntries(Object.entries((await rec('M2-4')).assignments).filter(([k])=>k.startsWith('pond-'))),{'pond-algae':'spirogyra','pond-water':'both','pond-moving':'paramecium'});}
   // 2026-11-17: M3 bacteria lab — zoom dial, catching shapes, swab culture and the comparison exhibit, each with one wrong move first.
   for(const id of ['M3-1','M3-2','M3-3','M3-4']){await open(id);const hints=await playGerm(page,id,{wrong:true});assert.ok(hints.every(h=>h.length>0),id+' wrong moves get a Toto hint: '+JSON.stringify(hints));
    const r=await rec(id);assert.equal(r.misses>0,true,id+' counts the mistake');await finished();}
-  // M4-4 swipes, M4-3 lamps.
-  for(const id of ['M4-4']){await open(id);const t=task(id);for(let i=0;i<t.items.length;i++){const cur=await page.locator('.choice-card').getAttribute('data-link-item');const it=t.items.find(x=>x.id===cur);const [x,y]=await centre(page.locator('.choice-card'));const dir=it.target===t.targets[0].id?1:-1;if(i===0){await swipe(x,y,x-dir*260,y);await page.waitForTimeout(400);assert.ok((await toto()).length>0,'wrong swipe gets a hint');}await swipe(x,y,x+dir*260,y);await page.waitForTimeout(600);}
-   assert.ok(t.items.every(async it=>(await rec(id)).assignments[it.id]===it.target));await finished();}
+  // M4-3 lamps, then one reason card per case (dragged or tapped); M4-4 is the first-thought review (full-flow).
   await open('M4-3');const t43=task('M4-3');await drag(linkCard(page,'bread-case'),linkTarget(page,'help'));assert.ok((await toto()).length>0);
   for(const [i,it] of t43.items.entries()){if(i%2)await drag(linkCard(page,it.id),linkTarget(page,it.target));else{await linkCard(page,it.id).click();await linkTarget(page,it.target).click();}await page.waitForTimeout(200);}
-  assert.ok(t43.items.every(it=>true));r=await rec('M4-3');for(const it of t43.items)assert.equal(r.assignments[it.id],it.target);await finished();
+  assert.ok(t43.items.every(it=>true));r=await rec('M4-3');for(const it of t43.items)assert.equal(r.assignments[it.id],it.target);
+  await page.locator('.why-card[data-why=decoy]').click();await linkCard(page,'water-case').click();assert.match(await toto(),/물벼룩/,'the left-over card sends the case back with its hint');assert.equal((await rec('M4-3')).assignments['why-water-case'],undefined);
+  for(const [i,it] of t43.items.entries()){const card=page.locator(`.why-card[data-why=${it.id}]`);if(i%2)await drag(card,linkCard(page,it.id));else{await card.click();await linkCard(page,it.id).click();}await page.waitForTimeout(200);}
+  r=await rec('M4-3');for(const it of t43.items)assert.equal(r.assignments['why-'+it.id],it.id);await finished();
   // M4-1 time-lapse and M4-2 wipe: compare first, then mark the change on the picture.
   for(const id of ['M4-1','M4-2']){await open(id);const kind=task(id).organism;const b0=await page.locator('.timeline-layer').first().boundingBox();
    await page.mouse.click(b0.x+b0.width*.1,b0.y+b0.height*.9);{const said=await toto().catch(()=>'(no bubble)');assert.match(said,/먼저/,'tapping before comparing asks to compare: '+said+' pins='+JSON.stringify((await rec(id)).pins));}

@@ -3,7 +3,7 @@ import type {Stage} from './model';
 import {tasksFor} from './curriculum';
 import {markValid,observedKind} from './observation';
 import {currentRun,designCorrect} from './inquiry-runs';
-import {validTrackPair,validTimelinePair,pondSorted} from './inquiry-preparation';
+import {validTrackPair,validTimelinePair,pondSorted,whyKey} from './inquiry-preparation';
 import {isGermTask,germIssues} from './germ-lab';
 export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
  // Records started before 2026-10-25 (no v) are judged by the rules they were finished under.
@@ -11,6 +11,8 @@ export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
  const issues:string[]=[];const sourceRead=items.every(i=>r.opened.includes(i.id));
  if(['collect','connect','sort'].includes(task.kind)){if(!sourceRead)issues.push('먼저 각 자료를 눌러 안에 담긴 관찰 내용을 읽어요.');if(!items.every(i=>(r.assignments[i.id]||'')===i.target))issues.push(task.feedback);}
  if(isGermTask(task))issues.push(...germIssues(task,r));
+ // 2026-12-25: M4-3 also asks for the reason card of each case; records finished before this stay finished.
+ if(task.kind==='sort'&&!r.completedAt&&items.some(i=>i.who&&r.assignments[whyKey(i.id)]!==i.id))issues.push('사건 카드마다 누가 어떤 영향을 받았는지 까닭 카드를 붙여요.');
  // 2026-12-25: M2-4 sorts the learner's three pond cards; records finished before this stay finished.
  if(task.kind==='summary'&&!r.completedAt&&!pondSorted(r))issues.push('세 카드를 해캄·둘 다·짚신벌레 칸에 알맞게 놓아요.');
  if(task.kind==='microscope'){
@@ -35,10 +37,11 @@ export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
   if(!run||run.result!=='supported'||r.runResult!==run.result)issues.push('실행 당시 예상과 설계를 확인해요. 새 예상이나 설계로는 다시 실행해요.');
   if(!run||r.reflection!==run.reflection||run.reflection!==(run.prediction===run.result?'matches':'differs'))issues.push('실행 당시 예상과 실제 결과를 비교해요.');
  }
- if(task.kind==='review'){
+ // 2026-12-25: M4-4 uses this template now; records finished as the old help/harm sort stay finished.
+ if(task.kind==='review'&&!r.completedAt){
   if(!['allbad','somehelp'].includes(r.assignments.initial))issues.push('자료를 보기 전 내 생각을 먼저 골라요.');
   if(!sourceRead)issues.push('새로 도착한 두 자료를 모두 살펴봐요.');
-  if(r.assignments.claim!=='somehelp'||r.assignments.evidence!=='yogurt-new')issues.push('새 자료가 뒷받침하는 주장과 그 근거를 골라요. 모든 세균이 해로운 것은 아니에요.');
+  if(r.assignments.claim!=='somehelp'||r.assignments.evidence!==items.find(i=>i.target==='help')?.id)issues.push('두 자료를 모두 설명하는 주장인지, 고른 근거가 그 주장을 뒷받침하는지 다시 살펴봐요.');
   if(r.assignments.decision!==(r.assignments.initial===r.assignments.claim?'keep':'revise'))issues.push('처음 생각과 지금 주장을 비교해 유지했는지 수정했는지 골라요.');
  }
  if(task.kind==='publish'){const selected=task.items.find(i=>i.id===r.assignments.case);if(!selected||r.assignments.action!==selected.target)issues.push('사례와 알맞은 생물의 작용을 연결해요.');if(r.assignments.evidence!==selected?.id)issues.push('이 사례에서 확인한 근거를 골라요. 소개 문장은 짧게 쓰거나 문장틀을 사용할 수 있어요.');}

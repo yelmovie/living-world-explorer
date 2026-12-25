@@ -106,6 +106,14 @@
 .lamp-card.is-placed>img,.lamp-card.is-placed>canvas{opacity:.4;filter:grayscale(.6)}
 .lamp-card.is-placed .lamp-card-done{display:block}
 .lamp-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;min-height:0}
+/* 2026-12-25: M4-3 reason cards replace the lamps once every case is lit; one card is left over. */
+.why-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;min-height:0}
+.why-row[hidden]{display:none}
+.why-card{min-width:0;min-height:56px;padding:8px 10px;border-radius:16px;border:3px solid var(--ochre-131);background:#fffaf0;color:#2f4a36;font:inherit;font-weight:700;font-size:clamp(17px,1.35vw,19px);line-height:1.3;word-break:keep-all;cursor:grab;touch-action:none;box-shadow:0 4px 10px var(--amber-699-a12)}
+.why-card.is-selected{border-color:var(--ochre-208);box-shadow:0 0 0 4px var(--ochre-86);transform:translateY(-3px)}
+.why-card.is-used{opacity:.35;border-style:dashed;box-shadow:none;cursor:default}
+.lamp-card.is-placed.needs-why{border-color:var(--ochre-208);border-style:dashed;background:#fffdf4;cursor:pointer}
+.lamp-card.needs-why.is-over,.choice-lamp.is-armed .lamp-card.needs-why{box-shadow:0 0 0 4px var(--ochre-86)}
 .lamp{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:14px;row-gap:8px;padding:12px 18px;border-radius:26px;border:4px solid var(--ink);background:linear-gradient(var(--stone-6),var(--soft));color:#2b3b2e;font:inherit;text-align:left;cursor:pointer;min-height:clamp(96px,16vh,172px);transition:box-shadow .2s,transform .15s}
 .lamp-bulb{grid-row:1/3;position:relative;width:clamp(64px,7vw,100px);aspect-ratio:1}
 .lamp-glass{width:100%;height:100%;object-fit:contain;filter:grayscale(1) brightness(.85);transition:filter .3s}
@@ -148,6 +156,7 @@
  .choice-lamp{grid-template-rows:auto auto minmax(0,1fr) auto}
  .lamp-hand{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
  .lamp-row{grid-template-columns:1fr 1fr;gap:8px}
+ .why-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.why-card{min-height:44px;padding:4px 8px;font-size:16px}
 }
 @media(max-width:659px),(max-height:599px){
  .lamp-card{padding:5px 6px 7px;gap:2px}

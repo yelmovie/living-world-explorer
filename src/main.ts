@@ -16,7 +16,7 @@ import {routes,activityRoutes,stages,back} from './content';
 import {canEnter} from './evaluate';
 import {reducedMotion,el,button,heading,paragraph,modal,notice,type Context} from './ui';
 import {core} from './scenes/solution';
-import {prepareInquiry,POND_CARDS} from './inquiry-preparation';
+import {prepareInquiry,POND_CARDS,whyKey} from './inquiry-preparation';
 import {inquiryScene} from './scenes/inquiry';
 import {inquiryEvidenceView} from './scenes/inquiry-evidence';
 import {report,results,bindMainScreens} from './scenes/report-results';
@@ -163,7 +163,8 @@ async function examples(){const a=makeAttempt();for(const task of inquiryTasks){
  run.result=r.runResult='supported';
  run.reflection=r.reflection='matches';}
  if(task.kind==='summary')for(const c of POND_CARDS)r.assignments[c.id]=c.target;
- if(task.kind==='review')r.assignments={initial:'allbad',claim:'somehelp',evidence:'yogurt-new',decision:'revise'};
+ for(const it of task.items)if(it.who)r.assignments[whyKey(it.id)]=it.id;
+ if(task.kind==='review'){r.assignments={initial:'allbad',claim:'somehelp',evidence:task.items.find(i=>i.target==='help')!.id,decision:'revise'};}
  if(task.kind==='publish'){r.assignments.case='yogurt';r.assignments.action='lactic';r.assignments.evidence='yogurt';r.note='유산균의 도움으로 우유를 요구르트로 만들어요.';}
  if(taskIssues(task,r).length)throw Error('Invalid example '+task.id);r.completedAt=new Date().toISOString();a.inquiry.records[task.id]=r;if([2,4].includes(task.order))a.inquiry.rewards.push(task.id);
  }

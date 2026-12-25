@@ -1,6 +1,7 @@
 import type {InquiryHooks,InquiryView} from './inquiry2d';
 import type {InquiryItem,InquiryRecord,InquiryTask} from '../inquiry-model';
 import {assignCard} from '../inquiry-actions';
+import {WHY_DECOY,whyKey} from '../inquiry-preparation';
 import {el} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
@@ -47,6 +48,9 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  let disposed=false;const events=new AbortController();
  const root=el('section',`choice-game choice-${mode}`);root.dataset.task=task.id;root.inert=true;host.append(root);
  const placed=(it:InquiryItem)=>record.assignments[it.id]===it.target;
+ // 2026-12-25: M4-3 cases also take the learner's reason card (who was affected and how); finished records keep theirs.
+ const whyOf=(it:InquiryItem)=>record.completedAt?it.id:record.assignments[whyKey(it.id)];
+ const attached=(it:InquiryItem)=>!it.who||whyOf(it)===it.id;
  const blocked=()=>disposed||document.hidden||!!document.querySelector('dialog[open]');
  const art=(it:InquiryItem)=>picture(it);
  const tone=(id:string)=>tones[id]||'green';
@@ -58,7 +62,7 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
   hooks.open(id);
   if(it.target!==target){record.misses++;hooks.changed();playEffect('retry');const hint=it.hint||task.feedback;hooks.feedback(hint,'retry');totoSay(root,{text:hint,mood:'hint'});return false;}
   assignCard(task,record,id,target);hooks.assigned(id,target);hooks.changed();
-  const done=items.every(placed);playEffect(done?'success':'snap');
+  const done=items.every(placed)&&items.every(attached);playEffect(done?'success':'snap');
   const cheer=done?'다 풀었어! 발견 노트에 적어 두자.':'딩동댕! '+it.detail;
   hooks.feedback(cheer,'success');
   if(mode!=='lamp')totoSay(root,{text:cheer,mood:'cheer'});
@@ -173,16 +177,35 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
    const detail=el('span','lamp-card-detail',it.feeding?.caption||it.detail);
    b.append(lampPicture(it),el('strong','',it.label),detail,mark);
    b.onpointerdown=e=>{if(placed(it))return;drag(e,b,(x,y)=>zones.forEach(z=>z.z.classList.toggle('is-over',x>=0&&inside(z.z,x,y))),(x,y)=>{zones.forEach(z=>z.z.classList.remove('is-over'));const z=zones.find(z=>inside(z.z,x,y));if(z)drop(it.id,z.t.id);});};
-   b.onclick=()=>{if(b.dataset.dragged||blocked()||placed(it))return;selected=selected===it.id?'':it.id;if(selected){hooks.open(it.id);playEffect('click');}refresh();};
+   b.onclick=()=>{if(b.dataset.dragged||blocked())return;if(placed(it)){if(whyPhase()&&!attached(it)){if(whySel)attachWhy(it.id,whySel);else shake(whyRow);}return;}selected=selected===it.id?'':it.id;if(selected){hooks.open(it.id);playEffect('click');}refresh();};
    hand.append(b);return {it,b,detail};
   });
-  root.append(progress,el('p','choice-tip',task.instruction),hand,lamps);
+  // Reason cards come once every case is on its lamp: one per case and one that fits none.
+  const whyItems=items.filter(it=>it.who),reasons=[...whyItems.slice(2),WHY_DECOY,...whyItems.slice(0,2)];let whySel='';
+  const whyRow=el('div','why-row');whyRow.setAttribute('aria-label','까닭 카드');
+  const whyPhase=()=>whyItems.length>0&&items.every(placed);
+  const attachWhy=(caseId:string,whyId:string)=>{
+   const it=items.find(i=>i.id===caseId);whySel='';
+   if(!it||blocked()||attached(it)||!reasons.some(w=>w.id===whyId)||used(whyId)){refresh();return false;}
+   if(whyId!==caseId){record.misses++;hooks.changed();playEffect('retry');shake(cards.find(c=>c.it.id===caseId)!.b);const hint=it.hint||task.feedback;hooks.feedback(hint,'retry');totoSay(root,{text:hint,mood:'hint'});refresh();return false;}
+   record.assignments[whyKey(caseId)]=whyId;hooks.changed();const done=items.every(attached);playEffect(done?'success':'snap');
+   hooks.feedback(done?'다 풀었어! 발견 노트에 적어 두자.':'까닭 카드를 붙였어요. 남은 사건도 살펴봐요.','success');refresh();return true;};
+  const used=(id:string)=>items.some(it=>it.who&&attached(it)&&whyOf(it)===id);
+  const tip=el('p','choice-tip',task.instruction);
+  const whyCards=reasons.map(w=>{const b=el('button','why-card',w.who);b.type='button';b.dataset.why=w.id;
+   b.onpointerdown=e=>{if(used(w.id)||!whyPhase())return;drag(e,b,(x,y)=>cards.forEach(c=>c.b.classList.toggle('is-over',inside(c.b,x,y)&&!attached(c.it))),(x,y)=>{cards.forEach(c=>c.b.classList.remove('is-over'));const c=cards.find(c=>inside(c.b,x,y));if(c)attachWhy(c.it.id,w.id);});};
+   b.onclick=()=>{if(b.dataset.dragged||blocked()||used(w.id))return;whySel=whySel===w.id?'':w.id;if(whySel)playEffect('click');refresh();};
+   whyRow.append(b);return {w,b};});
+  root.append(progress,tip,hand,lamps,whyRow);
   refresh=()=>{
    for(const {it,b,detail} of cards){b.classList.toggle('is-placed',placed(it));b.classList.toggle('is-selected',selected===it.id);b.setAttribute('aria-pressed',String(selected===it.id));
     // A sorted card keeps its place and shows why it helps or harms.
-    if(placed(it)&&it.reason&&!detail.dataset.why){detail.dataset.why='1';detail.replaceChildren(...reasonNodes(it));if(it.feeding)b.setAttribute('aria-label',`${it.label}. ${it.group} 근거: ${it.reason}`);}}
+    b.classList.toggle('needs-why',whyPhase()&&!attached(it));
+    if(placed(it)&&attached(it)&&(it.who||it.reason)&&!detail.dataset.why){detail.dataset.why='1';detail.replaceChildren(...(it.who?[el('b','case-group',it.group||''),document.createTextNode(' 까닭: '+it.who)]:reasonNodes(it)));if(it.feeding)b.setAttribute('aria-label',`${it.label}. ${it.group} 까닭: ${it.who||it.reason}`);}}
+   const why=whyPhase();lamps.hidden=why;whyRow.hidden=!why;tip.textContent=why?'까닭 카드를 골라 알맞은 사건 카드에 붙여요. 한 장은 남아요.':task.instruction;
+   for(const {w,b} of whyCards){b.classList.toggle('is-used',used(w.id));b.classList.toggle('is-selected',whySel===w.id);b.setAttribute('aria-pressed',String(whySel===w.id));}
    for(const {t,z,chips} of zones){const its=items.filter(it=>placed(it)&&it.target===t.id);z.classList.toggle('is-lit',its.length>0);if(chips.childElementCount!==its.length)chips.replaceChildren(...its.map(it=>el('span','lamp-chip',it.feeding?.result||it.label)));}
-   root.classList.toggle('is-armed',!!selected);root.classList.toggle('is-complete',items.every(placed));paintDots();
+   root.classList.toggle('is-armed',!!selected||!!whySel);root.classList.toggle('is-complete',items.every(placed)&&items.every(attached));paintDots();
   };
   refresh();
  }

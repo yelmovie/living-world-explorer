@@ -1,7 +1,7 @@
 import type {InquiryTask,InquiryRecord} from './inquiry-model';
 import {taskIssues} from './inquiry-evaluate';
 import {markValid} from './observation';
-import {validTimelinePair,POND_CARDS,pondPlaced,pondSorted} from './inquiry-preparation';
+import {validTimelinePair,POND_CARDS,pondPlaced,pondSorted,whyKey} from './inquiry-preparation';
 import {isGermTask,germGuidance} from './germ-lab';
 
 /** Guidance follows the saved learning evidence rather than click counts. */
@@ -13,12 +13,14 @@ export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
  if(['collect','connect','sort'].includes(task.kind)){
   const items=task.items.filter(it=>r.v===2||it.since!==2);
   total=items.length;done=items.filter(it=>r.opened.includes(it.id)&&(r.assignments[it.id]||'')===it.target).length;
+  // 2026-12-25: M4-3 reason cards count as steps too.
+  const whys=items.filter(it=>it.who);total+=whys.length;done+=whys.filter(it=>!!r.completedAt||r.assignments[whyKey(it.id)]===it.id).length;
   const card=items.find(it=>it.id===selectedCard);
   const pending=items.find(it=>!r.opened.includes(it.id)||it.target!==r.assignments[it.id]);
   if(task.id==='M1-4'){
    if(card)action=`‘${card.label}’ 카드를 알맞은 칸으로 끌어 놓아요.`;
    else if(pending)action=`‘${pending.label}’ 카드를 버섯·둘 다·곰팡이 중 알맞은 칸으로 끌어 놓아요.`;
-  }else if(pending)action=['M4-3','M4-4'].includes(task.id)?'카드를 읽고 알맞은 쪽으로 보내요.':'자료를 읽고 답을 골라요. 맞히면 ‘다음 문제’를 눌러요.';
+  }else if(pending)action=task.id==='M4-3'?'카드를 읽고 알맞은 쪽으로 보내요.':'자료를 읽고 답을 골라요. 맞히면 ‘다음 문제’를 눌러요.';
  }else if(task.kind==='microscope'){
   const picked=!task.features||!!r.completedAt||task.features.some(f=>f.id===r.assignments.feature);
   total=task.features?3:2;done=Number(r.level>=2)+Number(r.capture)+Number(!!task.features&&r.capture&&picked);

@@ -16,6 +16,9 @@ export function prepareInquiry(task:InquiryTask):InquiryRecord{
 }
 /** 2026-12-25: M2-4 sorts three cards made from the learner's pond records; the key is the card, the value the circle. */
 export const POND_CARDS=[{id:'pond-algae',target:'spirogyra'},{id:'pond-water',target:'both'},{id:'pond-moving',target:'paramecium'}];
+/** 2026-12-25: M4-3 reason cards: one per case plus one that fits none. assignments['why-<case>'] holds the attached card. */
+export const WHY_DECOY={id:'decoy',who:'짚신벌레가 물벼룩을 잡아먹어요'};
+export const whyKey=(id:string)=>'why-'+id;
 export const pondPlaced=(r:Pick<InquiryRecord,'assignments'>)=>POND_CARDS.filter(c=>r.assignments[c.id]).length;
 export const pondSorted=(r:Pick<InquiryRecord,'assignments'>)=>POND_CARDS.every(c=>r.assignments[c.id]===c.target);
 export function validTrackPair(r:Pick<InquiryRecord,'pins'>){return r.pins.length===2&&Number.isFinite(r.pins[0])&&Number.isFinite(r.pins[1])&&Math.abs(r.pins[1]-r.pins[0])>=3;}
