@@ -62,12 +62,14 @@ try{
    const [x,y]=changes[kind];await page.mouse.click(b.x+b.width*x,b.y+b.height*y);await page.waitForTimeout(300);if(await page.locator('.timeline-note').isHidden()){await page.screenshot({path:'.tmp/stage-games-'+id+'.png'});console.log('DEBUG',id,width,JSON.stringify(await rec(id)),await toto().catch(()=>''));}await page.locator('.timeline-note').waitFor();
    r=await rec(id);assert.deepEqual(r.pins,[0,3]);assert.ok(r.marks.length>=1&&r.opened.includes('process'));await finished();}
   // M5-2 oven (press and hold) and M5-3 compost (five taps): a wrong card stops with a hint, the right one succeeds.
-  for(const [id,right,wrong] of [['M5-2','yeast','bacterium'],['M5-3','decompose','sealed']]){
+  for(const [id,right,wrong] of [['M5-2','yeast','none'],['M5-3','decompose','none']]){
    await navigate(page,base,'solution-run');await page.getByRole('button',{name:new RegExp(`^${task(id).order}번째 발견:`)}).click();await page.locator('.inquiry-loading').waitFor({state:'detached'});await page.waitForTimeout(400);
    const run=async card=>{await linkCard(page,card).click();await page.locator('.build-vessel').click();await page.locator('[data-prediction="supported"]').click();const act=page.locator('.build-action');await act.scrollIntoViewIfNeeded();
     if(id==='M5-2'){const b=await act.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(2900);await page.mouse.up();}else for(let i=0;i<5;i++){await act.click();await page.waitForTimeout(120);}
     await page.locator('.build-verdict').waitFor();await page.waitForTimeout(300);return rec(id);};
-   r=await run(wrong);assert.equal(r.runResult,'stopped');assert.ok((await toto()).length>0,'a stopped run gets a hint');
+   // 2026-12-25: the result line waits for a run, and "nothing" runs to the end like the creature does.
+   assert.equal(await page.locator('.build-labels').innerText().then(t=>/결과/.test(t)),false,'no result before the run');
+   r=await run(wrong);assert.equal(r.runResult,'stopped');assert.equal(r.assignments.action,'none');assert.ok((await toto()).length>0,'a stopped run gets a hint');assert.match(await page.locator('.build-labels').innerText(),/결과: 그대로인/);
    await page.getByRole('button',{name:'다른 카드로 다시 해 보기',exact:true}).click();
    r=await run(right);assert.equal(r.runResult,'supported');assert.equal(r.reflection,'matches');await finished();
   }

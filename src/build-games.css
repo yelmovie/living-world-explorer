@@ -49,3 +49,6 @@
  .build-action{min-height:52px;font-size:18px}
  .build-game[data-phase=done] .build-predictions{display:none}.build-verdict{font-size:15px;padding:8px 10px}
 }
+/* 2026-12-25: the "nothing" choice is an empty jar on white; keep it whole. */
+.build-card>img.is-none{object-fit:contain;background:#fff}
+.build-labels .build-result{color:var(--forest-654);font-weight:800}
