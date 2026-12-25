@@ -47,6 +47,10 @@ try{
   assert.deepEqual((await rec('M1-4')).assignments,{cap:'mushroom',hypha:'mold',mycelium:'both',spread:'both'});await finished();
   // 2026-12-25 M2-4: three pond cards are judged together; only the wrong one goes back, with Toto's hint. One card is dragged.
   {await open('M2-4');const put=async(card,zone)=>{await page.locator(`.pond-summary .fungi-card[data-link-item=${card}]`).click();await page.locator(`.pond-summary .fungi-zone[data-link-target=${zone}]`).click();};
+   // Cards placed left to right on the circles left to right never all match: every card comes back.
+   {const hand=await page.locator('.pond-summary .fungi-card').evaluateAll(n=>n.map(b=>b.dataset.linkItem)),zones=await page.locator('.pond-summary .fungi-zone').evaluateAll(n=>n.map(z=>z.dataset.linkTarget));
+    for(const [i,id] of hand.entries())await put(id,zones[i]);await page.waitForTimeout(400);
+    assert.equal(await page.locator('.pond-summary .fungi-venn.is-complete').count(),0,'left-to-right order does not finish');assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),0,'all three come back');assert.equal((await rec('M2-4')).misses,1);}
    await drag(page.locator('.pond-summary .fungi-card[data-link-item=pond-algae]'),page.locator('.pond-summary .fungi-zone[data-link-target=spirogyra]'));await put('pond-water','both');await put('pond-moving','both');await page.waitForTimeout(400);
    assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),2,'only the wrong card goes back');assert.match(await toto(),/견주어/);
    await put('pond-moving','paramecium');await page.locator('.pond-summary .fungi-venn.is-complete').waitFor();

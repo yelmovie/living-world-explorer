@@ -18,10 +18,11 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
  const feature=inquiryTasks.find(t=>t.id==='M2-2')?.features?.find(f=>f.id===algae?.assignments.feature)?.label;
  const later=moving&&moving.pins.length===2&&Number.isFinite(moving.pins[1])?`assets/study/live/paramecium-${String(frameOf(moving.pins[1])).padStart(2,'0')}.webp`:artFor('paramecium')!.src;
  // The learner's own records: the feature they chose for 해캄, where they took the drop, the later paramecium photo.
+ // 2026-12-25: the hand order never matches the circle order (해캄 · 둘 다 · 짚신벌레), so placing left to right is not a free pass.
  const cards=[
-  {id:'pond-algae',src:artFor('spirogyra')!.src,label:feature||'초록색 마디가 이어져요',hint:'이 사진을 어느 생물을 볼 때 찍었는지 떠올려 봐요.'},
   {id:'pond-water',src:artFor('pond')!.src,label:site==='plant'?'물풀 가까이 연못 물에 살아요':site==='edge'?'물가 가까이 연못 물에 살아요':'연못 물 한 방울에 살아요',hint:'두 생물을 어디에서 채집했는지 떠올려 봐요.'},
   {id:'pond-moving',src:later,label:moving?.marks?.length?'몸 둘레 가는 털로 움직여요':'자리를 옮겨 다녀요',hint:'이 사진 속 생물을 처음 사진과 견주어 봐요.'},
+  {id:'pond-algae',src:artFor('spirogyra')!.src,label:feature||'초록색 마디가 이어져요',hint:'이 사진을 어느 생물을 볼 때 찍었는지 떠올려 봐요.'},
  ];
  let selected='',disposed=false,justDragged='';
  let drag:{id:string;pointer:number;x:number;y:number;dx:number;dy:number;ghost?:HTMLElement}|undefined;
