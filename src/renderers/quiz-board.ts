@@ -6,6 +6,7 @@ import {canvas, draw} from '../draw';
 import {el, button} from '../ui';
 import type {InquiryHooks, InquiryView} from './inquiry2d';
 import {totoSay} from '../toto-hint';
+import {missLock,paintLock,lookCloser,LOOK_NOTE} from '../miss-lock';
 import '../quiz-board.css';
 
 const questions: Record<string, string> = {
@@ -39,6 +40,10 @@ export function mountQuizBoard(host: HTMLElement, task: InquiryTask, record: Inq
   let disposed = false;
   let ready = false;
   const pictures = items.map(picture);
+  // 2026-12-26: a wrong answer locks both answers until the learner looks at the photo again, large.
+  const lock = missLock();
+  // A wrong answer is saved, so reopening the question keeps it locked until the photo is looked at.
+  if (items[index] && record.assignments[items[index].id] && !correct(items[index])) lock.miss();
 
   const board = el('section', 'quiz-board');
   board.dataset.task = task.id;
@@ -53,6 +58,18 @@ export function mountQuizBoard(host: HTMLElement, task: InquiryTask, record: Inq
   const photo = el('div', 'quiz-photo');
   const caption = el('figcaption');
   figure.append(photo, caption);
+  photo.onclick = () => {
+    if (!lock.locked || disposed || correct(items[index])) return;
+    const item = items[index], shown = pictures[index];
+    const dialog = shown instanceof HTMLImageElement ? lookCloser(item.label, shown.src, item.detail) : undefined;
+    lock.look();
+    // The wrong answer goes with the lock: a reopened question starts open and empty.
+    if (record.assignments[item.id]) { delete record.assignments[item.id]; hooks.changed(); }
+    playEffect('click');
+    refresh();
+    dialog?.addEventListener('close', () => options[0]?.option.focus({preventScroll: true}));
+  };
+  photo.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && lock.locked) { e.preventDefault(); photo.click(); } };
 
   const answer = el('div', 'quiz-answer');
   const question = el('h3', 'quiz-question', questions[task.id]);
@@ -103,7 +120,10 @@ export function mountQuizBoard(host: HTMLElement, task: InquiryTask, record: Inq
       option.classList.toggle('is-wrong', chosen && !solved);
     }
     feedback.dataset.state = solved ? 'correct' : selected ? 'retry' : 'waiting';
-    feedback.textContent = solved ? '맞았어요!' : selected ? `다시 골라봐요. ${task.feedback}` : '답을 하나 골라요.';
+    feedback.textContent = solved ? '맞았어요!' : lock.locked ? `${LOOK_NOTE} 사진을 눌러 크게 봐요.` : selected ? `다시 골라봐요. ${task.feedback}` : '답을 하나 골라요.';
+    paintLock(lock.locked && !solved, options.map(o => o.option), [photo]);
+    if (lock.locked && !solved) { photo.setAttribute('role', 'button'); photo.tabIndex = 0; photo.setAttribute('aria-label', `${item.label} 사진 크게 보기`); }
+    else { photo.removeAttribute('role'); photo.removeAttribute('tabindex'); photo.removeAttribute('aria-label'); }
     previous.disabled = index === 0;
     // 2026-11-16: right answers advance by themselves, so '다음 문제' only shows when revisiting a solved question.
     next.hidden = index === items.length - 1 || !solved;
@@ -131,9 +151,10 @@ export function mountQuizBoard(host: HTMLElement, task: InquiryTask, record: Inq
   function assign(id: string, target: string) {
     const item = items[index];
     if (!ready || disposed || document.hidden || document.querySelector('dialog[open]') || id !== item.id || correct(item)) return false;
+    if (lock.locked) { refresh(); photo.focus({preventScroll: true}); return false; }
     const changed = assignCard(task, record, id, target);
     if (!changed) return false;
-    if (!correct(item)) record.misses++;
+    if (!correct(item)) { record.misses++; lock.miss(); }
     hooks.assigned(id, target);
     hooks.changed();
     refresh();

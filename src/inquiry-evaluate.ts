@@ -2,7 +2,7 @@ import type {InquiryTask,InquiryRecord,InquiryProgress} from './inquiry-model';
 import type {Stage} from './model';
 import {tasksFor} from './curriculum';
 import {markValid,observedKind} from './observation';
-import {currentRun,designCorrect} from './inquiry-runs';
+import {currentRun,designCorrect,controlRun} from './inquiry-runs';
 import {validTrackPair,validTimelinePair,pondSorted,whyKey} from './inquiry-preparation';
 import {isGermTask,germIssues} from './germ-lab';
 export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
@@ -36,6 +36,8 @@ export function taskIssues(task:InquiryTask,r:InquiryRecord):string[]{
   if(!designCorrect(task,r))issues.push(task.feedback);
   if(!run||run.result!=='supported'||r.runResult!==run.result)issues.push('실행 당시 예상과 설계를 확인해요. 새 예상이나 설계로는 다시 실행해요.');
   if(!run||r.reflection!==run.reflection||run.reflection!==(run.prediction===run.result?'matches':'differs'))issues.push('실행 당시 예상과 실제 결과를 비교해요.');
+  // 2026-12-26: a new build also runs once with nothing added, so the two results can be compared; finished records stay finished.
+  if(!r.completedAt&&!controlRun(task,r))issues.push('「아무것도 안 넣기」로도 실험해서 두 결과를 견줘 봐요.');
  }
  // 2026-12-25: M4-4 uses this template now; records finished as the old help/harm sort stay finished.
  if(task.kind==='review'&&!r.completedAt){

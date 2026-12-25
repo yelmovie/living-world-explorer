@@ -3,7 +3,8 @@ import type {InquiryRecord,InquiryTask} from '../inquiry-model';
 import {artFor} from '../artAssets';
 import {syncBuildLinks} from '../inquiry-actions';
 import {invalidateRun} from '../inquiry-evaluate';
-import {currentRun,designCorrect,startRun} from '../inquiry-runs';
+import {currentRun,designCorrect,startRun,controlRun} from '../inquiry-runs';
+import {mixed} from '../miss-lock';
 import {el,button} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
@@ -39,7 +40,8 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  // The food to make is the goal, not a choice: keep it in the record without showing it as a card.
  if(record.assignments.output!=='yogurt'){record.assignments.output='yogurt';syncBuildLinks(task,record);hooks.changed();}
  const item=(id:string)=>task.items.find(i=>i.id===id)!;
- const groups=[{slot:'input',title:'컵에 부을 것',ids:['milk','water']},{slot:'action',title:'함께 넣을 것',ids:['lactic',NONE]}];
+ // 2026-12-26: the cards come in a mixed order, and the record also needs a milk run with nothing added; both results show side by side.
+ const groups=[{slot:'input',title:'컵에 부을 것',ids:mixed(['milk','water'])},{slot:'action',title:'함께 넣을 것',ids:mixed(['lactic',NONE])}];
  const label=(id:string)=>id===NONE?'아무것도 안 넣기':item(id).label;
  const picSrc:Record<string,string>={milk:artFor('milk')!.src,water:artFor('waterGlass')!.src,lactic:artFor('starter')!.src};
  const tip=el('p','build-tip');
@@ -122,13 +124,15 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  const pYes=choice('supported','요구르트가 될 거예요'),pNo=choice('stopped','요구르트가 안 될 거예요');
  const retry=button('재료 바꿔 다시 해 보기',()=>{if(running)return;retrying=true;interruption='';record.runResult='';record.reflection='';hooks.changed();progress=0;show(0);paint();},'secondary');
  const verdict=el('p','build-verdict');verdict.setAttribute('role','status');
+ const compare=el('p','build-compare');
  const predictBox=el('div','build-predictions');predictBox.append(el('strong','','하룻밤 따뜻하게 두면?'),pYes,pNo);
  const wait=el('p','yogurt-wait','재료를 고르면 예상해요.');
  const modelNote=el('p','yogurt-model-note','시간을 줄인 모형이에요. 실제로 만들거나 먹는 안내가 아니에요.');
  // Keep controls attached for the whole mount: refresh must not cancel a pointer or drop keyboard focus.
- panel.append(wait,predictBox,warm,verdict,retry,modelNote);
+ panel.append(wait,predictBox,warm,verdict,compare,retry,modelNote);
  function paint(){
   if(disposed)return;const run=retrying?undefined:currentRun(record);
+  const ctl=controlRun(task,record),hit=record.runs.findLast(x=>x.status==='completed'&&x.result==='supported');
   const phase=running?'running':interruption?'retry':run?'done':!filled()?'pick':!record.prediction?'predict':'run';root.dataset.phase=phase;
   for(const g of cards)for(const {id,b} of g.nodes){const on=record.assignments[g.slot]===id;b.classList.toggle('is-placed',on);b.setAttribute('aria-pressed',String(on));b.disabled=running;}
   const p=poured();liquid.hidden=!p;empty.hidden=!!p;if(p&&liquid.getAttribute('src')!==picSrc[p])liquid.src=picSrc[p];
@@ -137,15 +141,16 @@ export function mountYogurtGame(host:HTMLElement,task:InquiryTask,record:Inquiry
   outcome.textContent=run?(run.result==='supported'?'걸쭉하고 새콤해졌어요!':'그대로예요'):'';outcome.dataset.result=run?.result||'';
   tip.textContent=phase==='pick'?(!p&&!added()?'🥛 왼쪽에서 재료를 하나씩 골라요':!p?'🥛 컵에 부을 것을 골라요':'🥄 함께 넣을 것을 골라요')
    :phase==='predict'?'🤔 하룻밤 따뜻하게 두면 어떻게 될지 먼저 예상해요':phase==='running'?'🌙 발효 실험 진행 중 · 손을 떼어도 끝까지 진행해요':phase==='retry'?'🔁 재료와 예상을 확인하고 다시 실행해요':phase==='run'?'🔥 발효기 버튼을 한 번 누르거나 Enter를 눌러요'
-   :run!.result==='supported'?'👉 「발견 기록하기」로 실험 결과를 남겨요':'🔁 재료를 바꿔 다시 실험해 봐요';
-  tip.classList.toggle('is-done',phase==='done'&&run?.result==='supported');
+   :run!.result==='supported'?(ctl?'👉 「발견 기록하기」로 실험 결과를 남겨요':'🥄 이번엔 우유에 「아무것도 안 넣기」로 실험해 두 결과를 견줘 봐요'):hit&&ctl?'🔁 두 결과를 견줘 보고, 우유를 바꾼 것을 넣어 다시 실험해요':'🔁 재료를 바꿔 다시 실험해 봐요';
+  tip.classList.toggle('is-done',phase==='done'&&run?.result==='supported'&&!!ctl);
+  compare.hidden=!hit||!ctl;compare.textContent=hit&&ctl?`견주기 · ${label(hit.assignments.action)}: 걸쭉하고 새콤해졌어요 / 아무것도 안 넣기: 그대로예요`:'';
   pYes.classList.toggle('selected',record.prediction==='supported');pNo.classList.toggle('selected',record.prediction==='stopped');
   pYes.setAttribute('aria-pressed',String(record.prediction==='supported'));pNo.setAttribute('aria-pressed',String(record.prediction==='stopped'));
   pYes.disabled=pNo.disabled=running||!filled();
   verdict.textContent=interruption||(run?((run.result==='stopped'?(MISS[`${poured()}+${added()}`]||task.feedback)+' ':'')+(run.reflection==='matches'?'내 예상과 같았어요!':'내 예상과 달랐어요. 결과를 보고 생각을 고쳐요.')):'');
   wait.hidden=phase!=='pick';predictBox.hidden=phase==='pick';
   warm.hidden=phase!=='run'&&phase!=='running';warm.disabled=running;
-  verdict.hidden=!interruption&&!run;retry.hidden=!interruption&&run?.result!=='stopped';
+  verdict.hidden=!interruption&&!run;retry.hidden=!interruption&&run?.result!=='stopped'&&!(run?.result==='supported'&&!ctl);
   if(run)show(run.result==='supported'?1:0);else if(!running)show(progress);
  }
  paint();

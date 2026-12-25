@@ -4,6 +4,7 @@ import {playEffect} from '../audio';
 import {inquiryTasks} from '../curriculum';
 import {POND_CARDS,pondPlaced} from '../inquiry-preparation';
 import {frameOf} from '../track-compare';
+import {missLock,paintLock,lookCloser,LOOK_NOTE} from '../miss-lock';
 import type {InquiryTask,InquiryRecord} from '../inquiry-model';
 import type {InquiryHooks,InquiryView} from './inquiry2d';
 import '../fungi-sort.css';
@@ -25,6 +26,8 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
   {id:'pond-algae',src:artFor('spirogyra')!.src,label:feature||'초록색 마디가 이어져요',hint:'이 사진을 어느 생물을 볼 때 찍었는지 떠올려 봐요.'},
  ];
  let selected='',disposed=false,justDragged='';
+ // 2026-12-26: cards that come back lock the circles until the learner taps one of them and looks at its photo large.
+ const lock=missLock(['look'],record);let missed:string[]=lock.locked?lock.held as string[]:[];
  let drag:{id:string;pointer:number;x:number;y:number;dx:number;dy:number;ghost?:HTMLElement}|undefined;
  const checked=new Set<string>(record.completedAt||POND_CARDS.every(c=>record.assignments[c.id]===c.target)?POND_CARDS.map(c=>c.id):[]);
  const root=el('div','fungi-sort pond-summary is-pond'),hand=el('div','fungi-hand'),venn=el('div','fungi-venn'),count=el('span','fungi-count');
@@ -44,7 +47,9 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
    const r=b.getBoundingClientRect();drag={id:card.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top};
    b.setPointerCapture(e.pointerId);
   };
-  b.onclick=()=>{if(blocked()||placedAt(card.id)||drag||justDragged===card.id)return;selected=selected===card.id?'':card.id;if(selected)playEffect('click');refresh();};
+  b.onclick=()=>{if(blocked()||placedAt(card.id)||drag||justDragged===card.id)return;
+   if(lock.locked&&missed.includes(card.id)){lookCloser(card.label,card.src,card.hint);lock.look();missed=[];playEffect('click');refresh();return;}
+   selected=selected===card.id?'':card.id;if(selected)playEffect('click');refresh();};
   hand.append(slot);return {card,b,slot};
  });
  venn.append(el('span','venn-ring mushroom'),el('span','venn-ring mold'),count);
@@ -54,7 +59,7 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
   const badge=el('span','fungi-zone-badge');
   if(t.id==='both')badge.append(image(artFor('spirogyra')!.src,'mini'),el('span','plus','+'),image(artFor('paramecium')!.src,'mini'));else badge.append(image(artFor(t.id)!.src,'icon'));
   const chips=el('div','fungi-zone-chips');z.append(badge,el('strong','fungi-zone-label',t.label),chips);
-  z.onclick=()=>{if(selected)place(selected,t.id);else flash(z,'is-empty');};
+  z.onclick=()=>{if(selected||lock.locked)place(selected,t.id);else flash(z,'is-empty');};
   venn.append(z);return {t,z,chips};
  });
  function flash(node:HTMLElement,cls:string){node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls);setTimeout(()=>node.classList.remove(cls),700);}
@@ -62,14 +67,16 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
 
  /** Places a card; once all three are down, keeps the right ones and sends the wrong ones back. */
  function place(id:string,target:string){
-  if(blocked()||placedAt(id)||!cards.some(c=>c.id===id)||!ZONES.some(z=>z.id===target))return false;
+  if(blocked())return false;
+  if(lock.locked){selected='';refresh();return false;}
+  if(placedAt(id)||!cards.some(c=>c.id===id)||!ZONES.some(z=>z.id===target))return false;
   record.assignments[id]=target;record.submitted=false;selected='';playEffect('snap');
   if(pondPlaced(record)<POND_CARDS.length){hooks.changed();refresh();return true;}
   const wrong=POND_CARDS.filter(c=>record.assignments[c.id]!==c.target);
   for(const c of POND_CARDS)if(!wrong.includes(c))checked.add(c.id);
   if(!wrong.length){playEffect('success');hooks.changed();refresh();hooks.feedback('잘 정리했어요! 두 생물은 같은 연못 물에 살지만 생김새와 움직임이 달라요.','success');return true;}
   for(const c of wrong){delete record.assignments[c.id];const n=cardNodes.find(x=>x.card.id===c.id);if(n)flash(n.b,'is-shake');}
-  record.misses++;playEffect('retry');hooks.changed();refresh();
+  record.misses++;missed=wrong.map(c=>c.id);lock.miss(missed);playEffect('retry');hooks.changed();refresh();
   hooks.feedback(cards.find(c=>c.id===wrong[0].id)!.hint,'retry');
   return true;
  }
@@ -85,8 +92,9 @@ export function mountPondSummary(host:HTMLElement,task:InquiryTask,record:Inquir
   }
   count.textContent=`${n} / ${POND_CARDS.length}`;
   const done=checked.size===POND_CARDS.length;
+  paintLock(lock.locked,zoneNodes.map(n=>n.z),cardNodes.map(n=>n.b),cardNodes.filter(n=>missed.includes(n.card.id)).map(n=>n.b));
   root.classList.toggle('is-armed',!!selected);venn.classList.toggle('is-complete',done);tip.classList.toggle('is-done',done);
-  tipIcon.textContent=done?'👉':'☝';tipText.textContent=done?'「정리 마치기」를 눌러 기록을 남겨요':n?'세 장을 다 놓으면 맞는지 알려 줘요':'내 기록 카드를 끌어서 알맞은 칸에 놓아요';
+  tipIcon.textContent=done?'👉':'☝';tipText.textContent=done?'「정리 마치기」를 눌러 기록을 남겨요':lock.locked?LOOK_NOTE+' 돌아온 카드를 하나 눌러 크게 봐요.':n?'세 장을 다 놓으면 맞는지 알려 줘요':'내 기록 카드를 끌어서 알맞은 칸에 놓아요';
  }
 
  const events=new AbortController();

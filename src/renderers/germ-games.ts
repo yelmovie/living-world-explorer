@@ -5,7 +5,9 @@ import {el,button} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
 import {catchGame} from './germ-catch';
-import {zoomSteps,zoomGuesses,zoomReach,germShapes,bugKinds,JAR_GOAL,jarCount,culturePlaces,CULTURE_GOAL,cultureDays,streaked,cultureWrongHint,exhibitOrder,exhibitBlanks,germGuidance} from '../germ-lab';
+import {missLock,paintLock,lookCloser,mixed,LOOK_NOTE} from '../miss-lock';
+import {inquiryTasks} from '../curriculum';
+import {zoomSteps,zoomGuesses,zoomReach,germShapes,bugKinds,JAR_GOAL,jarCount,culturePlaces,CULTURE_GOAL,cultureDays,streaked,cultureWrongHint,exhibitOrder,exhibitBlanks,germGuidance,germSummary} from '../germ-lab';
 // Board layout (full-width stage, no side panel) lives with the quiz board styles.
 import '../quiz-board.css';
 import '../germ-games.css';
@@ -23,14 +25,14 @@ const img=(src:string,cls='',alt='')=>{const i=el('img',cls);i.src=src;i.alt=alt
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const inside=(x:number,y:number,n:Element)=>{const b=n.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;};
 
-export function mountGermGame(host:HTMLElement,task:InquiryTask,record:InquiryRecord,hooks:InquiryHooks):InquiryView{
+export function mountGermGame(host:HTMLElement,task:InquiryTask,record:InquiryRecord,hooks:InquiryHooks,records:Record<string,InquiryRecord>={}):InquiryView{
  const root=el('section',`germ-game germ-${task.kind}`);root.inert=true;host.append(root);
  const tip=el('p','germ-tip');root.append(tip);
  const stage=el('div','germ-stage');root.append(stage);
  const changed=()=>{hooks.changed();paintTip();};
  // 2026-11-17: Toto's bubble celebrates; the tip only names the next step (the 「발견 기록하기」 button once done).
  const paintTip=()=>{tip.textContent=germGuidance(task,record).action;};
- const game:Game=task.kind==='zoom'?zoomGame(stage,record,changed,root):task.kind==='catch'?catchGame(stage,record,changed,root):task.kind==='culture'?cultureGame(stage,record,changed,root):exhibitGame(stage,record,changed,root);
+ const game:Game=task.kind==='zoom'?zoomGame(stage,record,changed,root):task.kind==='catch'?catchGame(stage,record,changed,root):task.kind==='culture'?cultureGame(stage,record,changed,root):exhibitGame(stage,record,changed,root,records);
  paintTip();
  Promise.all([...root.querySelectorAll('img')].map(i=>i.decode().catch(()=>undefined))).then(()=>{root.inert=false;hooks.ready(true);});
  const idle=()=>{};const no=()=>false;
@@ -177,8 +179,8 @@ function cultureGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
   const n=el('button','culture-dish');n.type='button';n.dataset.dish=id;const c=el('canvas','dish-canvas') as HTMLCanvasElement;c.width=c.height=240;
   n.append(img('assets/study/germ/petri.webp','dish-glass'),c,el('span','dish-label',placeLabel(id)));rack.append(n);const d={n,c};dishes.set(id,d);
   if(id!=='control')n.onpointerdown=e=>streak(e,id);
-  n.onclick=()=>{if(ignoreDishClick===id){ignoreDishClick='';return;}if(!locked()&&r.assignments[`dish_${id}`]==='loaded')finishStreak(id,zigzag());};
-  n.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&id!=='control'&&!locked()&&r.assignments[`dish_${id}`]==='loaded'){e.preventDefault();finishStreak(id,zigzag());}};
+  n.onclick=()=>{if(ignoreDishClick===id){ignoreDishClick='';return;}if(lookDish(id))return;if(!locked()&&r.assignments[`dish_${id}`]==='loaded')finishStreak(id,zigzag());};
+  n.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&lock.locked){e.preventDefault();lookDish(id);return;}if((e.key==='Enter'||e.key===' ')&&id!=='control'&&!locked()&&r.assignments[`dish_${id}`]==='loaded'){e.preventDefault();finishStreak(id,zigzag());}};
   return d;
  }
  const zigzag=():[number,number][]=>Array.from({length:9},(_,i)=>[.22+i*.07,i%2?.36:.66]);
@@ -237,7 +239,11 @@ function cultureGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
  }
  days.oninput=()=>{if(streaked(r).length<CULTURE_GOAL)return;const wasComplete=Number(r.assignments.days)>=cultureDays;day=Number(days.value);if(day>0&&!detail.hidden)closeDetail();r.assignments.days=String(day);paintDishes();dayLabel.textContent=`${Math.floor(day)}일째`;changed();if(day>=cultureDays&&!wasComplete){playEffect('sparkle');paint();status.textContent='채집한 접시와 빈 접시를 비교해요.';totoSay(root,{text:'접시를 봐! 채집한 접시마다 세균 무리가 자랐어. 빈 접시는 어때?',mood:'cheer'});}};
  function paintDishes(){for(const id of dishes.keys()){if(id==='control'){drawDish(id,[],0);continue;}const state=r.assignments[`dish_${id}`];if(state==='streaked'){const pts=paths.get(id)||zigzag();paths.set(id,pts);drawDish(id,pts,clamp(day/cultureDays,0,1));}}}
- const conclusions=[{id:'many',label:'세균은 손·흙·물·물건처럼 여러 곳에 살아요'},{id:'soil',label:'세균은 흙에만 살아요'},{id:'dirty',label:'눈에 더러워 보이는 곳에만 살아요'}];
+ // 2026-12-26: the conclusions come in a mixed order, and a wrong one locks them until the learner taps the empty dish and a grown dish again.
+ const conclusions=mixed([{id:'many',label:'세균은 손·흙·물·물건처럼 여러 곳에 살아요'},{id:'soil',label:'세균은 흙에만 살아요'},{id:'dirty',label:'눈에 더러워 보이는 곳에만 살아요'}]);
+ const lock=missLock(['control','grown'],r,'culture');if(lock.locked)status.textContent=LOOK_NOTE+' 빈 접시와 세균이 자란 접시를 눌러 봐요.';
+ const lookDish=(id:string)=>{if(!lock.locked||r.assignments.days!==String(cultureDays))return false;const key=id==='control'?'control':(streaked(r) as string[]).includes(id)?'grown':'';if(!key)return false;
+  const opened=lock.look(key);status.textContent=key==='control'?'빈 접시: 아무것도 묻히지 않아서 깨끗해요.':`${placeLabel(id)} 접시: 세균 무리가 자랐어요.`;if(opened)status.textContent+=' 이제 다시 골라요.';playEffect('click');paint();return true;};
  function paint(){
   dish('control');for(const p of culturePlaces)if(r.assignments[`dish_${p.id}`])dish(p.id);
   for(const card of places.querySelectorAll<HTMLButtonElement>('.culture-place')){const id=card.dataset.place!;const st=r.assignments[`dish_${id}`];card.classList.toggle('is-sampled',!!st);card.disabled=locked()&&!st;card.setAttribute('aria-label',`${placeLabel(id)} ${st?'채집함':'확대해서 면봉으로 문지르기 · Enter로 채집'}`);}
@@ -248,7 +254,8 @@ function cultureGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
   if(r.assignments.days===String(cultureDays)){verdict.append(el('strong','','접시를 비교해 보니…'));
   const row=el('div','culture-choices');
   for(const c of conclusions){const b=button(c.label,()=>{if(r.assignments.conclusion==='many')return;
-  if(c.id!=='many'){r.misses++;
+  if(lock.locked){status.textContent=LOOK_NOTE+' 빈 접시와 세균이 자란 접시를 눌러 봐요.';return;}
+  if(c.id!=='many'){r.misses++;lock.miss();paint();status.textContent='빛나는 빈 접시와 세균이 자란 접시를 다시 눌러 견주어 봐요.';dish('control').n.focus({preventScroll:true});
   changed();
   playEffect('retry');
   totoSay(root,{text:cultureWrongHint(r,c.id),mood:'hint'});
@@ -262,6 +269,7 @@ function cultureGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
   b.classList.toggle('selected',r.assignments.conclusion===c.id);
   row.append(b);}
   verdict.append(row);}
+  const keys=lock.todo();paintLock(lock.locked,verdict.querySelectorAll<HTMLElement>('.culture-choices button'),[...dishes.values()].map(d=>d.n),[...dishes].filter(([id])=>keys.includes(id==='control'?'control':'grown')&&(id==='control'||(streaked(r) as string[]).includes(id))).map(([,d])=>d.n));
   paintDishes();
  }
  paint();
@@ -269,8 +277,16 @@ function cultureGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
 }
 
 /** M3-4: order the three specimens biggest first, then finish a sentence about bacteria. */
-function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTMLElement):Game{
+function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTMLElement,records:Record<string,InquiryRecord>):Game{
  const specimens:Record<string,{label:string;art:string;seen:string}>={mushroom:{label:'버섯',art:'mushroom',seen:'눈으로 봤어요'},paramecium:{label:'짚신벌레',art:'paramecium',seen:'현미경 100배'},bacteria:{label:'세균',art:'bacteria',seen:'현미경 1000배'}};
+ // 2026-12-26: the tray never starts in the answer order and the sentence answers are mixed. A wrong exhibit locks the shelf until
+ // the learner taps a card that came back; a wrong blank locks the sentence until the learner taps a specimen on the shelf.
+ // The bacteria card then shows this learner's own jar and dish records from M3-2 and M3-3.
+ const trayOrder=mixed(Object.keys(specimens),true);
+ const blankOptions=new Map(exhibitBlanks.map(b=>[b.id,mixed<{id:string;label:string}>(b.options)]));
+ const shelfLock=missLock(['look'],r,'shelf'),blankLock=missLock(['look'],r,'blank');
+ const own=(id:string)=>{const t=inquiryTasks.find(t=>t.id===id),rec=records[id];return t&&rec?.assignments.germ==='1'?germSummary(t,rec):[];};
+ const closer=(id:string)=>{const s=specimens[id];lookCloser(s.label,artFor(s.art)!.src,[`${s.label}: ${s.seen}`,...id==='bacteria'?[...own('M3-2'),...own('M3-3')]:[]].join(' · '));};
  const shelf=el('div','exhibit-shelf');const tray=el('div','exhibit-tray');const sentence=el('div','exhibit-sentence');
  shelf.append(el('span','exhibit-arrow','큰 것 → 작은 것'));
  const slots=exhibitOrder.map((_,i)=>{const s=el('div','exhibit-slot');
@@ -278,7 +294,7 @@ function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
  s.setAttribute('role','button');
  s.dataset.slot=String(i);
  s.append(el('span','slot-number',String(i+1)));
- s.onclick=()=>{if(solved())return;
+ s.onclick=()=>{if(blankLock.locked&&order[i]){closer(order[i]);blankLock.look();for(const b of exhibitBlanks)if(r.assignments[`blank_${b.id}`]&&r.assignments[`blank_${b.id}`]!==b.answer)delete r.assignments[`blank_${b.id}`];changed();playEffect('click');paint();return;}if(solved())return;if(shelfLock.locked){picked='';paint();return;}
  if(picked)put(picked,i);else if(order[i]){order[i]='';
  save();
  paint();}};
@@ -290,7 +306,7 @@ function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
  let order:string[]=(r.assignments.order||'').split(',').concat(['','','']).slice(0,3);let picked='';
  const solved=()=>r.assignments.order===exhibitOrder.join(',');
  function card(id:string){const s=specimens[id];const b=el('button','exhibit-card');b.type='button';b.dataset.specimen=id;b.append(img(artFor(s.art)!.src,'',s.label),el('strong','',s.label),el('span','',s.seen));
-  b.onclick=()=>{if(solved())return;if(b.dataset.dragged)return;picked=picked===id?'':id;playEffect('click');paint();};
+  b.onclick=()=>{if(solved())return;if(b.dataset.dragged)return;if(shelfLock.locked){closer(id);shelfLock.look();changed();playEffect('click');paint();return;}picked=picked===id?'':id;playEffect('click');paint();};
   b.onpointerdown=e=>drag(e,id,b);return b;}
  function drag(e:PointerEvent,id:string,b:HTMLElement){
   if(e.button!==0||solved())return;const sx=e.clientX,sy=e.clientY,rect=b.getBoundingClientRect();let ghost:HTMLElement|undefined;const stop=new AbortController();
@@ -315,13 +331,13 @@ function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
   if(i>=0&&u.type==='pointerup')put(id,i);};
   window.addEventListener('pointerup',end,{signal:stop.signal});window.addEventListener('pointercancel',end,{signal:stop.signal});
  }
- function put(id:string,i:number){order=order.map(o=>o===id?'':o);order[i]=id;picked='';playEffect('snap');
+ function put(id:string,i:number){if(shelfLock.locked){picked='';paint();return;}order=order.map(o=>o===id?'':o);order[i]=id;picked='';playEffect('snap');
   if(order.every(Boolean)){if(order.join(',')===exhibitOrder.join(',')){playEffect('success');totoSay(root,{text:'완벽한 전시야! 이번 모형에서 본 세균은 짚신벌레보다 훨씬 작아.',mood:'cheer'});}
-   else{r.misses++;playEffect('retry');totoSay(root,{text:'어느 생물이 가장 큰 배율에서야 보였는지 떠올려 봐! 많이 확대해야 보일수록 작은 거야.',mood:'hint'});slots.forEach(s=>{s.classList.remove('is-wrong');void s.offsetWidth;s.classList.toggle('is-wrong',order[Number(s.dataset.slot)]!==exhibitOrder[Number(s.dataset.slot)]);});order=order.map((id,i)=>id===exhibitOrder[i]?id:'');}}
+   else{r.misses++;shelfLock.miss();playEffect('retry');totoSay(root,{text:'어느 생물이 가장 큰 배율에서야 보였는지 떠올려 봐! 많이 확대해야 보일수록 작은 거야.',mood:'hint'});slots.forEach(s=>{s.classList.remove('is-wrong');void s.offsetWidth;s.classList.toggle('is-wrong',order[Number(s.dataset.slot)]!==exhibitOrder[Number(s.dataset.slot)]);});order=order.map((id,i)=>id===exhibitOrder[i]?id:'');}}
   save();paint();}
  function save(){r.assignments.order=order.join(',');changed();}
  function paint(){
-  const ok=solved();shelf.classList.toggle('is-solved',ok);tray.replaceChildren(...Object.keys(specimens).filter(id=>!order.includes(id)).map(card));
+  const ok=solved();shelf.classList.toggle('is-solved',ok);tray.replaceChildren(...trayOrder.filter(id=>!order.includes(id)).map(card));
   slots.forEach((s,i)=>{s.querySelector('.exhibit-placed')?.remove();
   const id=order[i];
   if(id){const f=el('span','exhibit-placed');
@@ -334,9 +350,10 @@ function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
   sentence.hidden=!ok;sentence.replaceChildren();
   if(ok){sentence.append(el('strong','sentence-title','세균을 소개하는 문장을 완성해요'));const line=el('p','sentence-line');
    for(const blank of exhibitBlanks){if(blank.before)line.append(document.createTextNode(blank.before+' '));const group=el('span','sentence-blank');group.setAttribute('role','group');
-    for(const o of blank.options){const b=button(o.label,()=>{if(r.assignments[`blank_${blank.id}`]===blank.answer)return;
+    for(const o of blankOptions.get(blank.id)!){const b=button(o.label,()=>{if(r.assignments[`blank_${blank.id}`]===blank.answer)return;
+    if(blankLock.locked){paint();return;}
     r.assignments[`blank_${blank.id}`]=o.id;
-    if(o.id!==blank.answer){r.misses++;
+    if(o.id!==blank.answer){r.misses++;blankLock.miss();
     playEffect('retry');
     totoSay(root,{text:blank.id==='size'?'이번 모형에서 짚신벌레와 세균의 크기를 비교한 걸 떠올려 봐!':blank.id==='shape'?'표본병 세 개를 떠올려 봐!':'배양 접시 여러 개에서 무리가 자랐던 걸 떠올려 봐!',mood:'hint'});}else playEffect('snap');
     changed();
@@ -350,7 +367,10 @@ function exhibitGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,root:HTM
     b.setAttribute('aria-pressed',String(chosen));
     group.append(b);}
     line.append(group);if('after' in blank&&blank.after)line.append(document.createTextNode(' '+blank.after+' '));else line.append(document.createTextNode(' '));}
-   sentence.append(line);}
+   sentence.append(line);if(blankLock.locked)sentence.append(el('p','exhibit-lock-note',LOOK_NOTE+' 전시대의 표본을 하나 눌러 봐요.'));}
+  const tip=root.querySelector('.germ-tip');if(shelfLock.locked&&tip)tip.textContent=LOOK_NOTE+' 빛나는 표본 카드를 눌러 크게 봐요.';
+  paintLock(shelfLock.locked,slots,[...tray.querySelectorAll<HTMLElement>('.exhibit-card')].filter(()=>shelfLock.locked));
+  paintLock(blankLock.locked,sentence.querySelectorAll<HTMLElement>('.sentence-option:not(.is-right)'),slots);
  }
  paint();
  return {refresh:paint};

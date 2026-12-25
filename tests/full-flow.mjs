@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget,tapMoved} from './browser.mjs';
+import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget,tapMoved,lockVisible} from './browser.mjs';
 import {playGerm} from './germ-play.mjs';
 import {yogurtRegressions} from './yogurt-regression.mjs';
 import {inquiryTasks,stageRoutes,names} from './curriculum.mjs';
@@ -29,10 +29,15 @@ async function playBoard(task){
   return true;}
  if(task.stage==='M3'){await playGerm(page,task.id);return true;}
  if(task.id==='M4-1'||task.id==='M4-2'){if(task.id==='M4-1'){await btn('▶ 빨리 감기').click();await page.waitForTimeout(3600);}else{await btn('◀ 처음 더 보기').click();await btn('나중 더 보기 ▶').click();}const b=await page.locator('.timeline-layer').first().boundingBox();const [x,y]=changes[task.organism];await page.touchscreen.tap(b.x+b.width*x,b.y+b.height*y);await page.locator('.timeline-note').waitFor();return true;}
- if(task.id==='M5-1'){await linkCard(page,'milk').tap();await linkCard(page,'lactic').tap();await page.locator('[data-prediction="supported"]').tap();await page.locator('.build-action').tap();await page.waitForFunction(()=>document.querySelector('.is-yogurt')?.dataset.phase==='done');return true;}
- if(task.id==='M5-2'||task.id==='M5-3'){const right=task.items.find(it=>it.target==='action');await linkCard(page,right.id).tap();await page.locator('.build-vessel').tap();await page.locator('[data-prediction="supported"]').tap();const act=page.locator('.build-action');await act.scrollIntoViewIfNeeded();
-  if(task.id==='M5-2'){const b=await act.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(2900);await page.mouse.up();}else for(let i=0;i<5;i++){await act.click();await page.waitForTimeout(120);}
-  await page.locator('.build-verdict').waitFor();return true;}
+ // 2026-12-26: M5 records also need the run with nothing added; it comes first here, then the creature.
+ if(task.id==='M5-1'){for(const [added,p] of [['none','stopped'],['lactic','supported']]){const retry=page.getByRole('button',{name:'재료 바꿔 다시 해 보기',exact:true});if(await retry.isVisible())await retry.tap();await linkCard(page,'milk').tap();await linkCard(page,added).tap();await page.locator(`[data-prediction="${p}"]`).tap();await page.locator('.build-action').tap();await page.waitForFunction(()=>document.querySelector('.is-yogurt')?.dataset.phase==='done');}
+  await page.locator('.build-compare:not([hidden])').waitFor();return true;}
+ if(task.id==='M5-2'||task.id==='M5-3'){const right=task.items.find(it=>it.target==='action');
+  for(const [card,p] of [['none','stopped'],[right.id,'supported']]){const retry=page.getByRole('button',{name:'다른 카드로 다시 해 보기',exact:true});if(await retry.isVisible())await retry.tap();
+   await linkCard(page,card).tap();await page.locator('.build-vessel').tap();await page.locator(`[data-prediction="${p}"]`).tap();const act=page.locator('.build-action');await act.scrollIntoViewIfNeeded();
+   if(task.id==='M5-2'){const b=await act.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(2900);await page.mouse.up();}else for(let i=0;i<5;i++){await act.click();await page.waitForTimeout(120);}
+   await page.locator('.build-verdict').waitFor();await page.waitForTimeout(300);}
+  return true;}
  return false;
 }
 async function connectAll(task){
@@ -67,6 +72,8 @@ async function connectAll(task){
  }
 }
 async function mark(x,y){const dialog=await alternative();await setRange(page,'표시 가로 위치',x);await setRange(page,'표시 세로 위치',y);await dialog.getByRole('button',{name:'이 위치 표시',exact:true}).click();await dialog.getByRole('button',{name:'닫기',exact:true}).click();}
+/** 2026-12-26: the locked screen at both review sizes: the 「빛나는」 line and the glow whole on screen, then back to 1280×800. */
+async function lockShots(id){for(const [width,height] of [[1280,800],[1024,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}`);await page.screenshot({path:`.tmp/sc8-1226/shots/${width}x${height}-${id}.png`});}await page.setViewportSize({width:1280,height:800});}
 async function completeTask(task,replay=false){
  await page.getByRole('heading',{name:task.title,exact:true}).waitFor();await waitForScene(page,'.expedition-canvas-host');
  const board=await playBoard(task);
@@ -98,8 +105,13 @@ async function completeTask(task,replay=false){
  if(task.kind==='timeline'&&!board){await setRange(page,'관찰 순서',3);await page.getByRole('button',{name:/^이후 고정/}).click();await mark(...(task.organism==='bread'?[.49,.4]:[.51,.54]));
   await page.getByText('관련 조사 자료 읽기',{exact:true}).click();assert.ok(await page.locator('.process-note').isVisible());await page.getByRole('dialog').getByRole('button',{name:'닫기',exact:true}).click();}
  if(task.kind==='build'&&!board){await connectAll(task);await btn(task.id==='M5-1'?'요구르트가 될 거예요':'사례처럼 이어질 것 같아요').click();await btn(task.id==='M5-1'?'발효기 켜기':'설계 가동').click();await page.locator('.run-reflection[data-result="matches"]').waitFor();assert.equal(await btn('예상과 같아요').count(),0,'the game compares the prediction; no extra tap');}
- if(task.kind==='review'){await btn('작은 생물은 모두 해로울 것 같아요').click();for(const item of task.items){await btn(item.label).click();await page.locator('.source-preview').waitFor({state:'visible'});}assert.equal(await btn('자료 확인했어요').count(),0,'opening a source is reading it');await btn('도움을 주는 작은 생물도 있어요').click();await btn(task.items.find(i=>i.target==='help').label).click();assert.match(await page.locator('.inquiry-status').innerText(),/생각을 바꿨어요/);}
- if(task.kind==='publish'){await btn('요구르트').click();await btn('유산균의 작용').click();assert.ok((await page.getByLabel('내 소개 문장',{exact:true}).inputValue()).length>0,'selected case and action create an editable introduction');await page.getByLabel('내 소개 문장',{exact:true}).fill('특정 세균의 작용을 우유로 요구르트를 만드는 데 이용해요.');}
+ if(task.kind==='review'){await btn('작은 생물은 모두 해로울 것 같아요').click();for(const item of task.items){await btn(item.label).click();await page.locator('.source-preview').waitFor({state:'visible'});}assert.equal(await btn('자료 확인했어요').count(),0,'opening a source is reading it');
+  // 2026-12-26: a wrong claim locks until the glowing new source is read again; reading it clears the wrong answer.
+  if(!replay){await btn('작은 생물은 모두 해로워요').click();await btn('충치가 생긴 이').click();await btn('발견 기록하기').click();const again=btn(`✓ ${task.items.find(i=>i.target==='help').label} 다시 읽기`);await again.waitFor();assert.ok(await again.evaluate(n=>n.classList.contains('look-here')));await lockShots('M4-4');await again.tap();await page.locator('.look-here').waitFor({state:'detached'});assert.equal((await waitSaved(page,s=>!s.learner.inquiry.records['M4-4'].submitted)).learner.inquiry.records['M4-4'].assignments.claim,undefined);}
+  await btn('도움을 주는 작은 생물도 있어요').click();await btn(task.items.find(i=>i.target==='help').label).click();assert.match(await page.locator('.inquiry-status').innerText(),/생각을 바꿨어요/);}
+ if(task.kind==='publish'){await btn('요구르트').click();
+  if(!replay){await btn('효모의 작용').click();const again=btn('✓ 요구르트 근거 다시 읽기');await again.waitFor();assert.ok(await again.evaluate(n=>n.classList.contains('look-here')));await lockShots('M5-4');await again.tap();await page.locator('.look-here').waitFor({state:'detached'});}
+  await btn('유산균의 작용').click();assert.ok((await page.getByLabel('내 소개 문장',{exact:true}).inputValue()).length>0,'selected case and action create an editable introduction');await page.getByLabel('내 소개 문장',{exact:true}).fill('특정 세균의 작용을 우유로 요구르트를 만드는 데 이용해요.');}
  if(task.kind==='summary'){
   // 2026-12-25: the learner's three pond cards go on the 해캄 · 둘 다 · 짚신벌레 circles; judged once all three are down (wrong moves: stage-games.mjs).
   const put=async(card,zone)=>{await page.locator(`.pond-summary .fungi-card[data-link-item=${card}]`).click();await page.locator(`.pond-summary .fungi-zone[data-link-target=${zone}]`).click();};
@@ -150,7 +162,9 @@ try{
  await page.locator('.inquiry-loading').waitFor({state:'detached'});
  assert.ok(await btn('발견 기록하기').isDisabled());assert.equal(await page.locator('.discovery-dialog').count(),0);
  await page.locator('[data-quiz-answer="mold"]').tap();
- assert.match(await page.locator('.quiz-feedback').innerText(),/다시 골라/);
+ // 2026-12-26: a wrong answer locks both answers until the glowing photo is tapped open and closed again.
+ assert.match(await page.locator('.quiz-feedback').innerText(),/빛나는 곳/);assert.equal(await page.locator('[data-quiz-answer][aria-disabled=true]').count(),2);
+ await page.locator('.quiz-photo.look-here').tap();await page.locator('dialog.modal .look-closer').waitFor();await page.locator('dialog.modal .modal-close').tap();await page.locator('dialog.modal').waitFor({state:'detached'});assert.equal(await page.locator('.look-here').count(),0);
  for(let stage=1;stage<=5;stage++){
   if(stage>1)await navigate(page,base,stageRoutes[stage-1][0]);
   if(stage===5){await mkdir('.tmp/p8-review',{recursive:true});await page.locator('.inquiry-loading').waitFor({state:'detached'});await waitSaved(page,s=>!!s.learner.evidence.M4);const state=await context.storageState({indexedDB:true});await writeFile('.tmp/p8-review/student-before-M5.json',JSON.stringify(state));if(!process.env.SKIP_YOGURT_REGRESSIONS)await yogurtRegressions(browser,base,state);}
@@ -168,10 +182,11 @@ try{
  let previewSettings=await teacherTools(page);await previewSettings.getByRole('button',{name:'시연 기록 초기화',exact:true}).click();await page.locator('.settings-confirm').getByRole('button',{name:'기록 지우기',exact:true}).click();await page.locator('.screen-main').waitFor();assert.equal(JSON.stringify((await waitSaved(page,s=>Object.keys(s.preview.inquiry.records).length===0)).learner),learnerBefore);previewSettings=await teacherTools(page);await previewSettings.getByRole('button',{name:'관리자 전체 해금',exact:true}).click();await previewSettings.getByRole('button',{name:'닫기',exact:true}).click();assert.equal(JSON.stringify((await waitSaved(page,s=>!s.settings.admin)).learner),learnerBefore);
  await page.reload();await page.locator('.screen-results').waitFor();assert.equal(await page.getByLabel('소개 문장',{exact:true}).inputValue(),'우리 생활에는 작은 생물의 도움이 있어요.');await page.screenshot({path:'.tmp/full-flow-results.png'});
  // The deliberate wrong M1-1 answer counts as a miss, so M1 can be replayed for its habit badge.
- if(!process.env.RESUME_FLOW){await navigate(page,base,'nature-map');await btn('토토의 지도 힌트').click();await btn('내 발견 도감').click();const records=page.locator('.records-dialog');assert.equal(await records.locator('.habit-row.earned').count(),4);await records.getByRole('button',{name:'다시 도전',exact:true}).click();await btn('다시 도전 시작').click();
+ if(!process.env.RESUME_FLOW){await navigate(page,base,'nature-map');await btn('토토의 지도 힌트').click();await btn('내 발견 도감').click();const records=page.locator('.records-dialog');// 2026-12-26: the M4-4 wrong claim above costs M4's one-try badge too, so M1 and M4 are open; M1 is replayed.
+  assert.equal(await records.locator('.habit-row.earned').count(),3);await records.getByRole('button',{name:'다시 도전',exact:true}).first().click();await btn('다시 도전 시작').click();
   for(const task of inquiryTasks.filter(t=>t.stage==='M1'))await completeTask(task,true);
   assert.match(await page.locator('.toast').innerText(),/꼼꼼한 관찰자/);const after=(await readSaved(page)).learner;assert.equal(Object.keys(after.evidence).length,5);assert.equal(after.report.length,5);assert.equal(after.ports.length,5);assert.equal(after.activated,true);assert.equal(after.cardTitle,'내가 발견한 생물의 작용');
-  await navigate(page,base,'results');assert.match(await page.locator('.habit-summary').innerText(),/5\/5/);checks.push('habit replay: M1 다시 도전 → badge, evidence kept');}
+  await navigate(page,base,'results');assert.match(await page.locator('.habit-summary').innerText(),/4\/5/);checks.push('habit replay: M1 다시 도전 → badge, evidence kept');}
  await context.storageState({path:'.tmp/ui-review/completed-student-state.json',indexedDB:true});
  assert.equal(errors.length,0,errors.join('; '));if(missingVoice.size)console.log('TOTO VOICE MISSING',missingVoice.size,[...missingVoice].join(' | '));await writeFile('.tmp/full-flow.json',JSON.stringify({status:'PASS',errors,completed:checks,taskCount:checks.length,rewards:10,restored:true,previewIsolation:true,png:download.suggestedFilename()},null,2));console.log('FULL FLOW PASS: 20 tasks; report; core; PNG; reload; preview isolation');
 }catch(error){process.exitCode=1;console.error('FLOW ERROR',error.stack);console.error('SAVED PREVIEW NOTE',(await readSaved(page))?.preview?.inquiry?.records?.['M5-4']?.note);console.error('INPUT',await page.getByLabel('내 소개 문장',{exact:true}).inputValue().catch(()=>''));await page.screenshot({timeout:10000,path:'.tmp/full-flow-failure.png'});console.error((await page.locator('body').innerText()).slice(0,5000));await writeFile('.tmp/full-flow.json',JSON.stringify({status:'FAIL',error:error.message,errors,completed:checks},null,2));}finally{await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,5000))]);process.exit(process.exitCode||0);}

@@ -48,3 +48,13 @@ export const linkCard=(page,id)=>page.locator(`[data-link-item="${id}"]`);
 export const tapMoved=async page=>{const c=page.locator('.track-compare canvas');await c.waitFor();const [gx,gy]=(await c.getAttribute('data-goal')).split(',').map(Number);const b=await c.boundingBox();await page.mouse.click(b.x+gx*b.width,b.y+gy*b.height);await page.locator('.track-compare').waitFor({state:'detached'});};
 export const linkTarget=(page,id)=>page.locator(`[data-link-target="${id}"]`);
 export async function tapCanvas(page,x,y){const c=page.locator('.expedition-canvas-host canvas');const r=await c.boundingBox();if(!r)throw Error('inquiry canvas missing');await page.mouse.click(r.x+r.width*x,r.y+r.height*y);}
+/** 2026-12-26: while a choice is locked, the 「빛나는 …」 line and at least one glowing place must be whole on screen (not cut by the viewport or a clipping box). */
+export const lockVisible=page=>page.evaluate(()=>{
+ const cut=(n,text=true)=>{const r=n.getBoundingClientRect();if(r.top<0||r.left<0||r.bottom>innerHeight+1||r.right>innerWidth+1)return true;
+  for(let a=n.parentElement;a&&a!==document.body;a=a.parentElement){const s=getComputedStyle(a);if(s.overflow==='visible'&&s.overflowX==='visible'&&s.overflowY==='visible')continue;const b=a.getBoundingClientRect();if(r.top<b.top-1||r.bottom>b.bottom+1||r.left<b.left-1||r.right>b.right+1)return true;}
+  return text&&n.scrollWidth>n.clientWidth+1&&getComputedStyle(n).display!=='inline';};
+ const seen=n=>{const r=n.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!hit&&(n.contains(hit)||hit.contains(n));};
+ const lines=[...document.querySelectorAll('body *')].filter(n=>n.childElementCount===0&&/빛나는/.test(n.textContent||'')&&n.getClientRects().length);
+ const glow=[...document.querySelectorAll('.look-here')].filter(n=>n.getClientRects().length);
+ return [...lines.length?[]:['no 빛나는 line'],...lines.filter(n=>cut(n)||!seen(n)).map(n=>'cut or covered: '+n.textContent.trim().slice(0,40)),...glow.length&&glow.some(n=>!cut(n,false)&&seen(n))?[]:['no whole glowing place']];
+});

@@ -25,6 +25,7 @@ import '../inquiry-controls.css';
 import '../inquiry-simplified.css';
 import {termChips} from './inquiry-evidence';
 import {trackCompare} from '../track-compare';
+import {missLock,paintLock,LOOK_NOTE} from '../miss-lock';
 const withEul=(word:string)=>{const code=word.charCodeAt(word.length-1)-0xac00;return word+(code<0||code>11171?'을(를)':code%28?'을':'를');};
 
 const AUTO_RATE=2;
@@ -104,6 +105,13 @@ export function inquiryScene(ctx:Context,stage:Stage){
  let view:ReturnType<typeof import('../renderers/inquiry2d').mountInquiry>|undefined;
  const putLabel=(t:{id:string;label:string})=>t.label+'에 연결';
  let selectedCard='',demoStep=-1,editingClaim=false,editingAction=false;
+ // 2026-12-26: a wrong claim or evidence (M4-4) and a wrong action (M5-4) lock those answers until the learner reads the case again.
+ const answerLock=missLock(['look'],r);
+ const lookItem=task.kind==='review'?task.items.find(i=>i.target==='help'):undefined;
+ // M5-4 actions are listed in an order that never pairs a case with the action in the same place.
+ // A wrong claim already submitted (saved) keeps the answers locked when the review is opened again.
+ if(lookItem&&r.submitted&&!r.completedAt&&r.assignments.claim&&r.assignments.evidence&&(r.assignments.claim!=='somehelp'||r.assignments.evidence!==lookItem.id))answerLock.miss();
+ const actionOrder=task.kind==='publish'?[...task.targets.slice(1),task.targets[0]]:task.targets;
  let demoButton:HTMLButtonElement|undefined,recordButton:HTMLButtonElement|undefined;
  const showMeter=(done:number,total:number)=>{
   if(meter.childElementCount!==total)meter.replaceChildren(...Array.from({length:total},()=>el('span')));
@@ -118,7 +126,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   status.hidden=(linking||task.kind==='review')&&!sourcePreview.hidden;
   counter.textContent=g.ready?(task.kind==='review'&&r.assignments.initial?(r.assignments.decision==='revise'?'✓ 생각을 바꿨어요':'✓ 생각이 그대로예요'):'✓ 기록 준비 완료'):`${g.done} / ${g.total}`;
   showMeter(g.done,g.total);
-  const instruction=editingClaim?'두 자료를 떠올리며 내 주장을 다시 골라요.':editingAction?'고른 사례에 쓰인 생물의 작용을 다시 골라요.':running?'설계도에서 작용이 어느 칸까지 이어지는지 살펴봐요.':g.action;
+  const instruction=answerLock.locked?(task.kind==='publish'?LOOK_NOTE+' 고른 사례의 근거를 다시 읽어요.':`${LOOK_NOTE} ‘${lookItem?.label}’ 자료를 다시 읽어요.`):editingClaim?'두 자료를 떠올리며 내 주장을 다시 골라요.':editingAction?'고른 사례에 쓰인 생물의 작용을 다시 골라요.':running?'설계도에서 작용이 어느 칸까지 이어지는지 살펴봐요.':g.action;
   const moved=task.kind==='track'&&Number.isFinite(r.pins[0])&&Math.abs(Math.round(trackPlay&&liveTime!==undefined?liveTime:r.time)-r.pins[0])>=3;
   if(trackCapture?.isConnected)trackCapture.disabled=!moved;
   const shownInstruction=task.kind==='track'&&trackPlay&&r.level<2&&!validTrackPair(r)?(moved?'위치가 달라졌어요. ‘나중 사진 찍기’를 눌러요.':'▶ 짚신벌레가 움직이는 중이에요. 처음 사진과 비교하며 살펴봐요.'):instruction;
@@ -138,6 +146,8 @@ export function inquiryScene(ctx:Context,stage:Stage){
  if(task.kind==='track'){const keep=setInterval(()=>{if(trackPlay&&demoStep<0&&ready&&view&&r.level<2&&!validTrackPair(r))view.setPlaying(true);},300);ctx.cleanup(()=>clearInterval(keep));}
  // 2026-12-25: these activities' screens do not call Toto themselves, so a mistake brings out his recorded second hint.
  const totoOnRetry=['M2-1','M2-2','M2-3','M2-4','M4-4','M5-4'].includes(task.id);
+ // A press on a locked answer says where to look; Toto stays quiet so his recorded hint is not repeated on every press.
+ const lockedNote=()=>{feedback.dataset.kind='retry';feedback.textContent=LOOK_NOTE;};
  const info=(text:string,kind:'retry'|'success'='retry')=>{feedback.dataset.kind=kind;feedback.textContent=text;if(kind==='retry'&&totoOnRetry&&task.hints)totoSay(ctx.host,{text:task.hints[1],mood:'hint'});};
  const source=(id:string,fromList=false)=>{
   const it=task.items.find(i=>i.id===id);if(!it||running||disposed)return;
@@ -170,7 +180,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
  };
  // DOM quizzes and observations load their own small renderers.
  const scene=():Promise<typeof import('../renderers/inquiry2d').mountInquiry>=>task.kind==='summary'?
-   import('../renderers/pond-summary').then(m=>(host,t,rec,hooks)=>m.mountPondSummary(host,t,rec,progress.records,hooks)):germ?import('../renderers/germ-games').then(m=>m.mountGermGame):scope?
+   import('../renderers/pond-summary').then(m=>(host,t,rec,hooks)=>m.mountPondSummary(host,t,rec,progress.records,hooks)):germ?import('../renderers/germ-games').then(m=>(host,t,rec,hooks)=>m.mountGermGame(host,t,rec,hooks,progress.records)):scope?
    import('../renderers/scope-games').then(m=>m.mountScopeGame):brew?(task.id==='M5-1'?import('../renderers/yogurt-game').then(m=>m.mountYogurtGame):import('../renderers/build-games').then(m=>m.mountBuildGame)):task.kind==='microscope'?
    import('../renderers/simple-microscope').then(m=>m.mountMicroscope):task.id==='M1-4'?import('../renderers/fungi-sort').then(m=>m.mountFungiSort):task.id==='M4-3'?
    import('../renderers/choice-games').then(m=>m.mountChoiceGame):lapse?import('../renderers/timeline-games').then(m=>m.mountTimelineGame):quiz?
@@ -312,7 +322,14 @@ export function inquiryScene(ctx:Context,stage:Stage){
    if(!r.assignments.initial&&r.completedAt)tools.append(paragraph('도움과 피해로 나눠 본 기록이에요.'));
    else if(!r.assignments.initial)tools.append(choices([{id:'allbad',label:'작은 생물은 모두 해로울 것 같아요'},{id:'somehelp',label:'도움을 주는 작은 생물도 있을 것 같아요'}],'',v=>{r.assignments.initial=v;reflectClaim(r);save();controls();}));
    else if(!task.items.every(it=>r.opened.includes(it.id)))task.items.forEach(it=>tools.append(button((r.opened.includes(it.id)?'✓ ':'')+it.label,()=>source(it.id))));
-   else if(!r.assignments.claim||editingClaim){
+   else if(answerLock.locked&&lookItem){
+    const claim=choices(task.targets,r.assignments.claim||'',()=>lockedNote()),evidence=choices(task.items.map(it=>({id:it.id,label:it.label.replace('새 자료: ','')})),r.assignments.evidence||'',()=>lockedNote());
+    const again=button(`✓ ${lookItem.label} 다시 읽기`,()=>{source(lookItem.id);answerLock.look();
+     // The wrong parts go with the lock, so a reopened record is not locked again by the old answer.
+     if(r.assignments.claim!=='somehelp')delete r.assignments.claim;if(r.assignments.evidence!==lookItem.id)delete r.assignments.evidence;reflectClaim(r);r.submitted=false;save();editingClaim=true;controls();},'secondary');
+    paintLock(true,[...claim.querySelectorAll<HTMLElement>('button'),...evidence.querySelectorAll<HTMLElement>('button')],[again]);
+    tools.append(again,paragraph('내 주장','field-label'),claim,paragraph('내 주장을 뒷받침하는 근거','field-label'),evidence);
+   }else if(!r.assignments.claim||editingClaim){
     tools.append(paragraph('자료를 읽은 뒤, 내 주장','field-label'),choices(task.targets,r.assignments.claim||'',v=>{r.assignments.claim=v;editingClaim=false;sourcePreview.hidden=true;reflectClaim(r);save();controls();}));
    }else{
     tools.append(paragraph(`내 주장: ${task.targets.find(t=>t.id===r.assignments.claim)?.label}`,'review-claim'),paragraph('내 주장을 뒷받침하는 근거','field-label'),choices(task.items.map(it=>({id:it.id,label:it.label.replace('새 자료: ','')})),r.assignments.evidence||'',v=>{r.assignments.evidence=v;save();controls();}),button('주장 다시 고르기',()=>{editingClaim=true;controls();},'text-button'));
@@ -323,15 +340,23 @@ export function inquiryScene(ctx:Context,stage:Stage){
    if(selected){
     // The chosen case already contains its evidence; do not ask learners to choose the identical case twice.
     if(r.assignments.evidence!==selected.id){r.assignments.evidence=selected.id;save();}
-    if(!r.assignments.action||editingAction)tools.append(paragraph('어떤 생물의 작용인가요?','field-label'),choices(task.targets,r.assignments.action||'',v=>{editingAction=false;
-     const previous=introduction(task,r);r.assignments.action=v;if(!r.note||r.note===previous)r.note=introduction(task,r);paint();controls();if(v!==selected.target)info('이 사례를 만든 생물이 무엇인지 설계 기록을 떠올려요.');
-    }));
-    if(r.assignments.action&&!editingAction){
+    if(!r.assignments.action||editingAction||answerLock.locked){
+     const box=choices(actionOrder,r.assignments.action||'',v=>{
+      if(answerLock.locked)return lockedNote();
+      // A wrong action is not stored: the choices lock until the case's evidence is read again.
+      if(v!==selected.target){answerLock.miss();controls();return info(`${LOOK_NOTE} 빛나는 ‘${selected.label} 근거 다시 읽기’를 눌러요.`);}
+      editingAction=false;const previous=introduction(task,r);r.assignments.action=v;if(!r.note||r.note===previous)r.note=introduction(task,r);paint();controls();
+     });
+     // While locked the glowing button comes first, right under the instruction, above Toto's bubble.
+     if(answerLock.locked){const again=button(`✓ ${selected.label} 근거 다시 읽기`,()=>{source(selected.id);answerLock.look();controls();},'secondary');tools.append(again);paintLock(true,box.querySelectorAll<HTMLElement>('button'),[again]);}
+     tools.append(paragraph('어떤 생물의 작용인가요?','field-label'),box);
+    }
+    if(r.assignments.action&&!editingAction&&!answerLock.locked){
     const note=el('textarea');note.maxLength=100;note.value=r.note;note.placeholder='사례와 작용을 연결하면 소개 문장이 만들어져요.';note.setAttribute('aria-label','내 소개 문장');note.oninput=()=>{r.note=note.value;save();view?.refresh();};
     tools.append(note);
     tools.append(button('작용 다시 고르기',()=>{editingAction=true;controls();},'text-button'));
     }
-    if(r.assignments.action&&!editingAction)tools.append(button('소개할 사례 바꾸기',()=>{
+    if(r.assignments.action&&!editingAction&&!answerLock.locked)tools.append(button('소개할 사례 바꾸기',()=>{
      const dialog=modal('친구에게 소개할 사례',task.items.map(item=>button(item.label,()=>{
       if(chooseCase(task,r,item.id)){paint();controls();}
       dialog.close();
@@ -472,7 +497,8 @@ export function inquiryScene(ctx:Context,stage:Stage){
   if(!ready||running)return info('이미지와 실행 결과를 확인한 뒤 기록해요.');
   if(document.querySelector('.discovery-dialog'))return;
   if(task.kind==='publish'&&!r.note.trim())r.note=introduction(task,r);
-  r.tries++;const issues=taskIssues(task,r);r.submitted=true;if(issues.length){r.misses++;info(task.kind==='review'?guidance(task,r).action:issues[0]);playEffect('retry');ctx.save();return;}
+  r.tries++;const issues=taskIssues(task,r);r.submitted=true;if(issues.length){r.misses++;
+   if(lookItem&&!r.completedAt&&r.assignments.claim&&r.assignments.evidence&&(r.assignments.claim!=='somehelp'||r.assignments.evidence!==lookItem.id)){answerLock.miss();editingClaim=false;controls();}info(answerLock.locked?(lookItem?`이 주장으로 ‘${lookItem.label}’ 자료도 설명할 수 있나요? 빛나는 ‘${lookItem.label} 다시 읽기’를 눌러요.`:`${LOOK_NOTE} 고른 사례의 근거를 다시 읽어요.`):task.kind==='review'?guidance(task,r).action:issues[0]);playEffect('retry');ctx.save();return;}
   r.clean=r.clean!==false&&r.misses===0;r.misses=0;r.completedAt=new Date().toISOString();if([2,4].includes(task.order)&&!progress.rewards.includes(task.id))progress.rewards.push(task.id);publishRecord(ctx.attempt,task,r);ctx.save();
   if(task.kind==='summary'){playEffect('success');ctx.complete(stage);return;}
   playEffect('success');

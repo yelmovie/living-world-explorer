@@ -12,6 +12,8 @@ const browser=await launchBrowser(),errors=[];
 await mkdir(out,{recursive:true});
 const open=async(page,task)=>{
  await navigate(page,base,stageRoutes[Number(task.stage.slice(1))-1][task.order>2?1:0]);
+ // Toto's hint bubble sits over the discovery steps; a learner closes it with × first.
+ const bubble=page.locator('.toto-bubble:not([hidden]) .toto-close');if(await bubble.isVisible())await bubble.click();
  await page.getByRole('button',{name:new RegExp('^'+task.order+'번째 발견:')}).click();
  await page.locator('.quiz-board').waitFor();
  await page.locator('.inquiry-loading').waitFor({state:'detached'});
@@ -67,13 +69,20 @@ try{
     const wrong=task.targets.find(t=>t.id!==item.target);
     if(index===0){
      await page.locator(`[data-quiz-answer="${wrong.id}"]`).press('Enter');
-     assert.match(await page.locator('.quiz-feedback').innerText(),/다시 골라/);
+     // 2026-12-26: a wrong answer locks both answers until the photo is opened large (keyboard here, Escape closes it).
+     assert.match(await page.locator('.quiz-feedback').innerText(),/빛나는 곳/);
      assert.ok(await button(page,'다음 문제').isHidden(),'2026-11-16: next appears only for a solved question');
      await waitSaved(page,s=>s.preview.inquiry.records[task.id].assignments[item.id]===wrong.id);
      await open(page,task);
      assert.equal(await page.locator('.quiz-board').getAttribute('data-quiz-item'),item.id);
      assert.equal(await page.locator(`[data-quiz-answer="${wrong.id}"]`).getAttribute('aria-pressed'),'true');
      await audit(page,`${width}-${height}-${task.id}-retry`);
+     assert.equal(await page.locator('.quiz-photo.look-here').count(),1,'the reopened wrong answer is still locked');
+     await page.locator(`[data-quiz-answer="${item.target}"]`).press('Enter');
+     assert.equal((await waitSaved(page)).preview.inquiry.records[task.id].assignments[item.id],wrong.id,'a locked answer is not taken');
+     await page.locator('.quiz-photo').press('Enter');await page.locator('dialog.modal .look-closer').waitFor();await page.keyboard.press('Escape');await page.locator('dialog.modal').waitFor({state:'detached'});
+     assert.equal(await page.locator('.quiz-photo.look-here').count(),0);
+     await waitSaved(page,s=>!s.preview.inquiry.records[task.id].assignments[item.id]);
     }
     await page.locator(`[data-quiz-answer="${item.target}"]`).press('Enter');
     assert.match(await page.locator('.quiz-feedback').innerText(),/맞았어요/);
@@ -110,7 +119,10 @@ try{
  await waitSaved(learner,s=>s.learner.inquiry.records['M1-1'].assignments.log==='mold');
  await learner.reload();await learner.locator('.quiz-board').waitFor();
  assert.equal(await learner.locator('.quiz-board').getAttribute('data-quiz-item'),'log');
- assert.match(await learner.locator('.quiz-feedback').innerText(),/다시 골라/);
+ // 2026-12-26: the saved wrong answer keeps the question locked after a reload, until the photo is opened large.
+ assert.match(await learner.locator('.quiz-feedback').innerText(),/빛나는 곳/);
+ await learner.locator('.quiz-photo.look-here').click();await learner.locator('dialog.modal .modal-close').click();await learner.locator('dialog.modal').waitFor({state:'detached'});
+ await waitSaved(learner,s=>!s.learner.inquiry.records['M1-1'].assignments.log);
  await learner.locator('[data-quiz-answer="mushroom"]').click();
  await waitSaved(learner,s=>s.learner.inquiry.records['M1-1'].assignments.log==='mushroom');
  await learner.reload();await learner.locator('.quiz-board').waitFor();

@@ -2,7 +2,7 @@
 // M3 bacteria lab games, M4 swipe and signal lamps, M4 time-lapse and wipe. Each is played by touch, including one wrong move
 // (Toto hint, nothing stored), and must open its discovery record by itself when finished.
 import assert from 'node:assert/strict';
-import {launchBrowser,navigate,teacherTools,waitSaved,linkCard,linkTarget} from './browser.mjs';
+import {launchBrowser,navigate,teacherTools,waitSaved,linkCard,linkTarget,lockVisible} from './browser.mjs';
 // Toto lines shown without a recording are reported (dev server only), not failed: new hint text can land before its voice.
 const missingVoice=new Set();
 import {inquiryTasks} from './curriculum.mjs';
@@ -22,6 +22,9 @@ try{
   const finished=async()=>{await page.locator('.discovery-dialog').waitFor({timeout:9000});await page.keyboard.press('Escape');await page.locator('.discovery-dialog').waitFor({state:'detached'}).catch(()=>{});};
   const centre=async l=>{const b=await l.boundingBox();return [b.x+b.width/2,b.y+b.height/2];};
   const cdp=await context.newCDPSession(page);
+  // 2026-12-26: a wrong move locks the choices until the glowing evidence is opened again (closed with 닫기).
+  const shot=async id=>{await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}: the look-again line and the glow are whole on screen`);if(process.env.LOCK_SHOTS)await page.screenshot({path:`${process.env.LOCK_SHOTS}/${width}x${height}-${id}.png`});};
+  const look=async target=>{await target.click();await page.locator('dialog.modal .look-closer').waitFor();await page.locator('dialog.modal .modal-close').click();await page.locator('dialog.modal').waitFor({state:'detached'});await page.waitForFunction(()=>!document.querySelector('.look-here'));};
   const swipe=async(a,b,c,d)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:a,y:b}]});for(let i=1;i<=10;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:a+(c-a)*i/10,y:b+(d-b)*i/10}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});};
   const drag=async(from,to)=>{const [a,b]=await centre(from),[c,d]=await centre(to);await swipe(a,b,c,d);};
   const eye=p=>page.locator('.eye-field').evaluate((f,p)=>{const r=f.getBoundingClientRect(),b={left:r.left+f.clientLeft,top:r.top+f.clientTop,width:f.clientWidth,height:f.clientHeight},img=f.querySelector('img'),a=img.naturalWidth/img.naturalHeight,w=b.height*a;return [b.left+p[0]*w-(w-b.width)/2,b.top+p[1]*b.height];},p);
@@ -43,6 +46,7 @@ try{
   await page.waitForTimeout(900);r=await rec('M1-3');assert.ok(r.capture&&r.marks.length===2);await finished();
   // M1-4: wrong drop returns with a hint; right drops and taps fill the two circles.
   await open('M1-4');await drag(linkCard(page,'cap'),linkTarget(page,'mold'));assert.match(await toto(),/줄무늬/);assert.notEqual((await rec('M1-4'))?.assignments.cap,'mold');
+  await page.locator('.fungi-zone[aria-disabled=true]').first().waitFor();assert.equal(await page.locator('.fungi-card.look-here').count(),1,'only the returned card glows');await shot('M1-4');await page.waitForTimeout(450);await look(linkCard(page,'cap'));
   await drag(linkCard(page,'cap'),linkTarget(page,'mushroom'));await linkCard(page,'hypha').tap();await linkTarget(page,'mold').tap();await drag(linkCard(page,'mycelium'),linkTarget(page,'both'));await drag(linkCard(page,'spread'),linkTarget(page,'both'));
   assert.deepEqual((await rec('M1-4')).assignments,{cap:'mushroom',hypha:'mold',mycelium:'both',spread:'both'});await finished();
   // 2026-12-25 M2-4: three pond cards are judged together; only the wrong one goes back, with Toto's hint. One card is dragged.
@@ -50,19 +54,22 @@ try{
    // Cards placed left to right on the circles left to right never all match: every card comes back.
    {const hand=await page.locator('.pond-summary .fungi-card').evaluateAll(n=>n.map(b=>b.dataset.linkItem)),zones=await page.locator('.pond-summary .fungi-zone').evaluateAll(n=>n.map(z=>z.dataset.linkTarget));
     for(const [i,id] of hand.entries())await put(id,zones[i]);await page.waitForTimeout(400);
-    assert.equal(await page.locator('.pond-summary .fungi-venn.is-complete').count(),0,'left-to-right order does not finish');assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),0,'all three come back');assert.equal((await rec('M2-4')).misses,1);}
+    assert.equal(await page.locator('.pond-summary .fungi-venn.is-complete').count(),0,'left-to-right order does not finish');assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),0,'all three come back');assert.equal((await rec('M2-4')).misses,1);
+    await shot('M2-4');await look(page.locator('.pond-summary .fungi-card.look-here').first());}
    await drag(page.locator('.pond-summary .fungi-card[data-link-item=pond-algae]'),page.locator('.pond-summary .fungi-zone[data-link-target=spirogyra]'));await put('pond-water','both');await put('pond-moving','both');await page.waitForTimeout(400);
    assert.equal(await page.locator('.pond-summary .fungi-slot.is-placed').count(),2,'only the wrong card goes back');assert.match(await toto(),/견주어/);
-   await put('pond-moving','paramecium');await page.locator('.pond-summary .fungi-venn.is-complete').waitFor();
+   await look(page.locator('.pond-summary .fungi-card[data-link-item=pond-moving]'));await put('pond-moving','paramecium');await page.locator('.pond-summary .fungi-venn.is-complete').waitFor();
    assert.deepEqual(Object.fromEntries(Object.entries((await rec('M2-4')).assignments).filter(([k])=>k.startsWith('pond-'))),{'pond-algae':'spirogyra','pond-water':'both','pond-moving':'paramecium'});}
   // 2026-11-17: M3 bacteria lab — zoom dial, catching shapes, swab culture and the comparison exhibit, each with one wrong move first.
-  for(const id of ['M3-1','M3-2','M3-3','M3-4']){await open(id);const hints=await playGerm(page,id,{wrong:true});assert.ok(hints.every(h=>h.length>0),id+' wrong moves get a Toto hint: '+JSON.stringify(hints));
+  for(const id of ['M3-1','M3-2','M3-3','M3-4']){await open(id);const hints=await playGerm(page,id,{wrong:true,shot});assert.ok(hints.every(h=>h.length>0),id+' wrong moves get a Toto hint: '+JSON.stringify(hints));
    const r=await rec(id);assert.equal(r.misses>0,true,id+' counts the mistake');await finished();}
   // M4-3 lamps, then one reason card per case (dragged or tapped); M4-4 is the first-thought review (full-flow).
   await open('M4-3');const t43=task('M4-3');await drag(linkCard(page,'bread-case'),linkTarget(page,'help'));assert.ok((await toto()).length>0);
+  await page.locator('.lamp[aria-disabled=true]').first().waitFor();await shot('M4-3');await page.waitForTimeout(450);await look(linkCard(page,'bread-case'));
   for(const [i,it] of t43.items.entries()){if(i%2)await drag(linkCard(page,it.id),linkTarget(page,it.target));else{await linkCard(page,it.id).click();await linkTarget(page,it.target).click();}await page.waitForTimeout(200);}
   assert.ok(t43.items.every(it=>true));r=await rec('M4-3');for(const it of t43.items)assert.equal(r.assignments[it.id],it.target);
   await page.locator('.why-card[data-why=decoy]').click();await linkCard(page,'water-case').click();assert.match(await toto(),/물벼룩/,'the left-over card sends the case back with its hint');assert.equal((await rec('M4-3')).assignments['why-water-case'],undefined);
+  await shot('M4-3-why');await look(linkCard(page,'water-case'));
   for(const [i,it] of t43.items.entries()){const card=page.locator(`.why-card[data-why=${it.id}]`);if(i%2)await drag(card,linkCard(page,it.id));else{await card.click();await linkCard(page,it.id).click();}await page.waitForTimeout(200);}
   r=await rec('M4-3');for(const it of t43.items)assert.equal(r.assignments['why-'+it.id],it.id);await finished();
   // M4-1 time-lapse and M4-2 wipe: compare first, then mark the change on the picture.

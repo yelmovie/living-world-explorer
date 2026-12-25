@@ -52,3 +52,6 @@
 /* 2026-12-25: the "nothing" choice is an empty jar on white; keep it whole. */
 .build-card>img.is-none{object-fit:contain;background:#fff}
 .build-labels .build-result{color:var(--forest-654);font-weight:800}
+/* 2026-12-26: the creature run and the nothing-added run side by side. */
+.build-compare{margin:6px 0 0;padding:8px 12px;border-radius:12px;background:#fff6dc;color:#4a3a1c;font-weight:700;font-size:15px;line-height:1.45}
+.build-compare[hidden]{display:none}

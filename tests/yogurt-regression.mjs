@@ -52,6 +52,9 @@ export async function yogurtRegressions(browser,base,studentState,{viewport={wid
    assert.equal(r.runResult,'supported');assert.equal(r.runs.filter(run=>run.result==='supported').length,1);
    if(!['navigate-away','reload'].includes(name)){assert.equal(await page.evaluate(()=>window.__warm===document.querySelector('.is-yogurt .build-action')),true);assert.equal(await page.evaluate(()=>window.__warmRemoved),0,'the active button must stay attached across paints');}
    await visibleControls(page);await page.screenshot({path:`.tmp/p8-review/yogurt-${name}${suffix}-done.png`});
+   // 2026-12-26: the record also needs a milk run with nothing added; a case that has not run it does so now, then the creature again.
+   if(!await page.locator('.build-compare:not([hidden])').count())for(const [add,p] of [['none','stopped'],['lactic','supported']]){await page.getByRole('button',{name:'재료 바꿔 다시 해 보기',exact:true}).tap();await page.locator('[data-link-item="milk"]').tap();await page.locator(`[data-link-item="${add}"]`).tap();await page.locator(`[data-prediction="${p}"]`).tap();await act.tap();await page.waitForFunction(()=>document.querySelector('.is-yogurt')?.dataset.phase==='done');}
+   await page.locator('.build-compare:not([hidden])').waitFor();
    if(!await page.locator('.discovery-dialog').count())await page.getByRole('button',{name:'발견 기록하기',exact:true}).evaluate(b=>{b.click();b.click();});
    await page.locator('.discovery-dialog').waitFor();r=(await waitSaved(page,s=>!!s.learner.inquiry.records['M5-1'].completedAt)).learner.inquiry.records['M5-1'];
    assert.equal(r.tries,1,'duplicate recording activation saves completion only once');assert.equal(await page.locator('.discovery-dialog').count(),1);

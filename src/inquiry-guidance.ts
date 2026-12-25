@@ -1,5 +1,6 @@
 import type {InquiryTask,InquiryRecord} from './inquiry-model';
 import {taskIssues} from './inquiry-evaluate';
+import {controlRun} from './inquiry-runs';
 import {markValid} from './observation';
 import {validTimelinePair,POND_CARDS,pondPlaced,pondSorted,whyKey} from './inquiry-preparation';
 import {isGermTask,germGuidance} from './germ-lab';
@@ -57,6 +58,8 @@ export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
    else if(!r.runResult)action='‘발효기 켜기’를 눌러 변화를 살펴봐요.';
    else if(!r.reflection)action='내 예상과 실제 결과를 비교해요.';
   }
+  // 2026-12-26: after the comparison, the nothing-added run is the last step before recording.
+  if(!card&&r.reflection&&!r.completedAt&&!controlRun(task,r))action=task.id==='M5-1'?'이번엔 우유에 「아무것도 안 넣기」로 실험해서 두 결과를 견줘 봐요.':'이번엔 「아무것도 안 넣기」로 실험해서 두 결과를 견줘 봐요.';
  }else if(task.kind==='review'){
   total=4;done=Number(!!r.assignments.initial)+Number(task.items.every(it=>r.opened.includes(it.id)))+Number(!!r.assignments.claim&&!!r.assignments.evidence)+Number(!issues.length);
   const unread=task.items.find(it=>!r.opened.includes(it.id));

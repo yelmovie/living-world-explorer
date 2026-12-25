@@ -158,6 +158,7 @@ async function examples(){const a=makeAttempt();for(const task of inquiryTasks){
  r.prediction='supported';
  r.runResult='supported';
  r.reflection='matches';
+ r.runs.push({id:crypto.randomUUID(),startedAt:new Date().toISOString(),prediction:'stopped',assignments:{...r.assignments,action:'none'},status:'completed',result:'stopped',reflection:'matches'});
  const run=startRun(r);
  run.status='completed';
  run.result=r.runResult='supported';

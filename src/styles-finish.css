@@ -522,3 +522,9 @@ button.step{min-width:48px;min-height:48px}
 .map-find-foe[hidden]{display:none!important}.map-foe-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .map-foe-choices .button{display:grid;grid-template-columns:64px 1fr;text-align:left;gap:4px 10px;min-height:84px;white-space:normal;padding:10px}.map-foe-choices img{width:64px;height:72px;object-fit:contain;grid-row:span 2}.map-foe-choices strong{font-size:20px}.map-foe-choices span{font-size:17px}
 @media(max-width:600px){.map-foe-choices{grid-template-columns:1fr}}@media(max-height:500px){.map-find-foe{min-height:44px;max-width:170px;font-size:16px!important}}
+/* 2026-12-26 틀린 뒤 잠금(miss-lock.ts): 보기는 흐리게, 다시 볼 곳은 빛나게. 시간이 지나도 저절로 열리지 않는다. */
+.choice-dim{opacity:.45;filter:grayscale(.55);cursor:not-allowed}
+.look-here{outline:4px solid #ffae3b!important;outline-offset:3px;box-shadow:0 0 0 9px rgba(255,174,59,.32)!important;animation:look-pulse 1.4s ease-in-out infinite;cursor:pointer;position:relative;z-index:2}
+@keyframes look-pulse{50%{box-shadow:0 0 0 15px rgba(255,174,59,.1)}}
+@media(prefers-reduced-motion:reduce){.look-here{animation:none}}html.reduced .look-here{animation:none}
+.look-closer{display:block;width:auto;max-width:min(78vw,560px);max-height:50vh;margin:0 auto 12px;object-fit:contain;border-radius:14px;background:#fff}

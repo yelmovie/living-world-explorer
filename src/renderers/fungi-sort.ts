@@ -5,6 +5,7 @@ import {assignCard} from '../inquiry-actions';
 import {el} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
+import {missLock,paintLock,lookCloser,LOOK_NOTE} from '../miss-lock';
 import '../fungi-sort.css';
 
 /** 2026-11-16: drag a feature card into a two-circle (Venn) board — mushroom only, both, mold only.
@@ -20,6 +21,8 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
  const placed=(id:string)=>{const it=task.items.find(i=>i.id===id);return !!it&&record.assignments[id]===it.target;};
  const blocked=()=>disposed||document.hidden||!!document.querySelector('dialog[open]');
  const picture=(kind:string|undefined,cls='')=>{const art=artFor(kind);const img=el('img',cls);if(art)img.src=art.src;img.alt='';img.draggable=false;return img;};
+ // 2026-12-26: a card that comes back locks the circles until the learner taps it and looks at its picture large.
+ const lock=missLock(['look'],record);let missed=lock.locked?String(lock.held):'';
 
  const cardNodes=task.items.map(item=>{
   const slot=el('div','fungi-slot');
@@ -30,7 +33,9 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
    const r=b.getBoundingClientRect();drag={id:item.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top};
    b.setPointerCapture(e.pointerId);
   };
-  b.onclick=()=>{if(blocked()||placed(item.id)||drag||justDragged===item.id)return;select(selected===item.id?'':item.id);};
+  b.onclick=()=>{if(blocked()||placed(item.id)||drag||justDragged===item.id)return;
+   if(lock.locked&&missed===item.id){lookCloser(item.label,artFor(artKey(item))?.src||'',item.detail);lock.look();missed='';playEffect('click');refresh();return;}
+   select(selected===item.id?'':item.id);};
   hand.append(slot);return {item,b,slot};
  });
 
@@ -42,7 +47,7 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
   const badge=el('span','fungi-zone-badge');
   if(t.id==='both')badge.append(picture('mushroom','mini'),el('span','plus','+'),picture('mold','mini'));else badge.append(picture(t.id,'icon'));
   const chips=el('div','fungi-zone-chips');z.append(badge,el('strong','fungi-zone-label',t.label),chips);
-  z.onclick=()=>{if(selected)attempt(selected,t.id);else{flash(z,'is-empty');totoSay(root,{text:'먼저 위에서 특징 카드를 하나 골라 봐!'});}};
+  z.onclick=()=>{if(selected||lock.locked)attempt(selected,t.id);else{flash(z,'is-empty');totoSay(root,{text:'먼저 위에서 특징 카드를 하나 골라 봐!'});}};
   venn.append(z);return {t,z,chips};
  });
 
@@ -53,11 +58,12 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
  /** Returns true when the card was placed. Wrong answers are not stored: the card returns to the hand. */
  function attempt(id:string,target:string){
   if(blocked())return false;
+  if(lock.locked){selected='';tipText.textContent=LOOK_NOTE+' 돌아온 카드를 눌러 크게 봐요.';refresh(false);return false;}
   const item=task.items.find(i=>i.id===id);if(!item||placed(id))return false;
   hooks.open(id);selected='';
   const zone=zoneNodes.find(n=>n.t.id===target);
   if(item.target!==target){
-   record.misses++;hooks.changed();playEffect('retry');
+   record.misses++;missed=id;lock.miss(id);hooks.changed();playEffect('retry');
    const card=cardNodes.find(n=>n.item.id===id)!.b;flash(card,'is-shake');if(zone)flash(zone.z,'is-wrong');
    hooks.feedback(item.hint||task.feedback,'retry');totoSay(root,{text:item.hint||task.feedback,mood:'hint'});refresh();return false;
   }
@@ -70,7 +76,7 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
   return true;
  }
 
- function refresh(){if(disposed)return;
+ function refresh(tip=true){if(disposed)return;
   let n=0;
   for(const {item,b,slot} of cardNodes){const ok=placed(item.id);if(ok)n++;slot.classList.toggle('is-placed',ok);b.setAttribute('aria-disabled',String(ok));b.classList.toggle('is-selected',selected===item.id);b.setAttribute('aria-pressed',String(selected===item.id));}
   for(const {t,chips} of zoneNodes){
@@ -79,7 +85,9 @@ export function mountFungiSort(host:HTMLElement,task:InquiryTask,record:InquiryR
   }
   count.textContent=`${n} / ${task.items.length}`;
   root.classList.toggle('is-armed',!!selected);venn.classList.toggle('is-complete',n===task.items.length);
-  const all=n===task.items.length;tipIcon.textContent=all?'👉':'☝';tipText.textContent=all?'「발견 기록하기」를 눌러 기록을 남겨요':'카드를 끌어서 알맞은 칸에 놓아요';
+  const all=n===task.items.length;tipIcon.textContent=all?'👉':'☝';
+  if(tip)tipText.textContent=all?'「발견 기록하기」를 눌러 기록을 남겨요':lock.locked?LOOK_NOTE+' 돌아온 카드를 눌러 크게 봐요.':'카드를 끌어서 알맞은 칸에 놓아요';
+  paintLock(lock.locked,zoneNodes.map(n=>n.z),cardNodes.map(n=>n.b),cardNodes.filter(n=>n.item.id===missed).map(n=>n.b));
  }
 
  const events=new AbortController();

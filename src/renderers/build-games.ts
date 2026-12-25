@@ -3,7 +3,8 @@ import type {InquiryItem,InquiryRecord,InquiryTask} from '../inquiry-model';
 import {artFor} from '../artAssets';
 import {assignCard,syncBuildLinks} from '../inquiry-actions';
 import {invalidateRun} from '../inquiry-evaluate';
-import {currentRun,designCorrect,startRun} from '../inquiry-runs';
+import {currentRun,designCorrect,startRun,controlRun} from '../inquiry-runs';
+import {mixed} from '../miss-lock';
 import {el,button} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
@@ -32,7 +33,8 @@ export function mountBuildGame(host:HTMLElement,task:InquiryTask,record:InquiryR
  // Input and output come prepared (prepareInquiry); fill them if an older record lacks them.
  for(const slot of ['input','output']){const it=task.items.find(i=>i.target===slot);if(it&&!record.assignments[slot]){assignCard(task,record,it.id,slot);hooks.changed();}}
  const right=task.items.find(i=>i.target==='action')!;
- const cards=[{...right,label:SHOWN[right.id]||right.label},{id:NONE,label:SHOWN[NONE],detail:'',target:''}];
+ // 2026-12-26: the two cards come in a mixed order, and the record also needs a run with nothing added; both results show side by side.
+ const cards=mixed([{...right,label:SHOWN[right.id]||right.label},{id:NONE,label:SHOWN[NONE],detail:'',target:''}]);
  // An older record may hold a card this game no longer offers (the 2026-11 distractor): pick again, nothing else changes.
  if(record.assignments.action&&!cards.some(c=>c.id===record.assignments.action)){delete record.assignments.action;syncBuildLinks(task,record);invalidateRun(record);hooks.changed();}
  const placed=()=>cards.find(i=>i.id===record.assignments.action);
@@ -117,19 +119,20 @@ export function mountBuildGame(host:HTMLElement,task:InquiryTask,record:InquiryR
  const choice=(v:'supported'|'stopped',text:string)=>{const b=button(text,()=>predict(v),'secondary build-predict');b.dataset.prediction=v;return b;};
  const pYes=choice('supported',yes),pNo=choice('stopped',no);
  const retry=button('다른 카드로 다시 해 보기',()=>{invalidateRun(record);record.prediction='';hooks.changed();progress=0;show(0);paint();},'secondary');
- const verdict=el('p','build-verdict');
+ const verdict=el('p','build-verdict');const compare=el('p','build-compare');
  function paint(){
-  if(disposed)return;const it=placed(),run=currentRun(record);
+  if(disposed)return;const it=placed(),run=currentRun(record),ctl=controlRun(task,record),hit=record.runs.findLast(x=>x.status==='completed'&&x.result==='supported');
   const phase=run?'done':!it?'pick':!record.prediction?'predict':'run';root.dataset.phase=phase;
   for(const {it:c,b} of cardNodes){b.classList.toggle('is-placed',c.id===it?.id);b.classList.toggle('is-selected',c.id===selected);b.setAttribute('aria-pressed',String(c.id===selected));b.disabled=running;}
   slotChip.textContent=it?it.label:bread?'여기에 병을 부어요':'여기에 카드를 넣어요';slotChip.classList.toggle('is-filled',!!it);
   // The result line waits for the run: before predicting the screen names only the material.
   labels.replaceChildren(el('span','',`재료: ${task.items.find(i=>i.target==='input')?.label||''}`),...run?[el('span','build-result',`결과: ${run.result==='supported'?task.items.find(i=>i.target==='output')?.label||'':bread?'그대로인 반죽':'그대로인 낙엽'}`)]:[]);
-  tip.textContent=phase==='pick'?(bread?'🫙 반죽에 넣을 것을 골라 그릇으로 끌어 와요':'🍂 낙엽 상자에 넣을 것을 골라 끌어 와요'):phase==='predict'?'🤔 어떻게 될지 먼저 예상해요':phase==='run'?(bread?'🔥 오븐 버튼을 꾹 누르고 있어요':'🪏 상자를 톡톡 눌러 다섯 번 섞어요'):run!.result==='supported'?'👉 「발견 기록하기」를 눌러 실험을 기록해요':'🔁 넣을 것을 바꿔 다시 실험해 봐요';
+  tip.textContent=phase==='pick'?(bread?'🫙 반죽에 넣을 것을 골라 그릇으로 끌어 와요':'🍂 낙엽 상자에 넣을 것을 골라 끌어 와요'):phase==='predict'?'🤔 어떻게 될지 먼저 예상해요':phase==='run'?(bread?'🔥 오븐 버튼을 꾹 누르고 있어요':'🪏 상자를 톡톡 눌러 다섯 번 섞어요'):run!.result==='supported'?(ctl?'👉 「발견 기록하기」를 눌러 실험을 기록해요':'🫙 이번엔 「아무것도 안 넣기」로 실험해 두 결과를 견줘 봐요'):hit&&ctl?'🔁 두 결과를 견줘 보고, 결과를 바꾼 카드를 넣어 다시 실험해요':'🔁 넣을 것을 바꿔 다시 실험해 봐요';
+  compare.textContent=hit&&ctl?`견주기 · ${SHOWN[right.id]||right.label}: ${bread?'부풀었어요':'흙처럼 바뀌었어요'} / 아무것도 안 넣기: 그대로예요`:'';
   pYes.classList.toggle('selected',record.prediction==='supported');pNo.classList.toggle('selected',record.prediction==='stopped');pYes.setAttribute('aria-pressed',String(record.prediction==='supported'));pNo.setAttribute('aria-pressed',String(record.prediction==='stopped'));
   verdict.textContent=run?(run.reflection==='matches'?'내 예상과 같았어요!':'내 예상과 달랐어요. 결과를 보고 생각을 고쳐요.'):'';
   const predictBox=el('div','build-predictions');predictBox.append(el('strong','',bread?'오븐에 넣으면?':'섞어 두면?'),pYes,pNo);
-  panel.replaceChildren(labels,...phase!=='pick'?[predictBox]:[],...phase==='run'||(phase==='predict'&&false)?[warm]:[],...run?[verdict,...run.result!=='supported'?[retry]:[]]:[]);
+  panel.replaceChildren(labels,...phase!=='pick'?[predictBox]:[],...phase==='run'||(phase==='predict'&&false)?[warm]:[],...run?[verdict,...compare.textContent?[compare]:[],...run.result!=='supported'||!ctl?[retry]:[]]:[]);
   if(run)show(run.result==='supported'?1:0);else if(!running)show(progress);
  }
  paint();

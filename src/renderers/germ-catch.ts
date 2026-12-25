@@ -2,6 +2,7 @@ import type {InquiryRecord} from '../inquiry-model';
 import {el} from '../ui';
 import {playEffect} from '../audio';
 import {totoSay} from '../toto-hint';
+import {missLock,paintLock,LOOK_NOTE} from '../miss-lock';
 import {germShapes,bugKinds,JAR_GOAL,jarCount,jarSpecimens,addJarSpecimen} from '../germ-lab';
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const sprite=(kind:string,cls='')=>{const n=el('img',cls);n.src=`assets/study/germ/bug-${kind}.webp`;n.alt='';n.draggable=false;n.dataset.kind=kind;return n;};
@@ -20,18 +21,24 @@ export function catchGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,roo
  stage.append(field,jars,preview);
  type Bug={kind:typeof bugKinds[number];n:HTMLButtonElement;x:number;y:number;vx:number;vy:number;a:number;t:number;held:boolean;ignoreClick:boolean};
  const bugs:Bug[]=[];let picked:Bug|undefined,raf=0,last=0,disposed=false,abortDrag:(()=>void)|undefined;
+ // 2026-12-26: a wrong jar locks the jars until the learner taps that same bacterium again and looks at its shape.
+ const lock=missLock(['look'],r);let missed:Bug|undefined;
+ const paintMiss=()=>paintLock(lock.locked,[...jarNodes.values()].map(j=>j.b),bugs.map(x=>x.n),missed?[missed.n]:[]);
+ const hint=(b:Bug)=>totoSay(root,{text:b.kind.id==='chain'?'동그란 알갱이가 줄줄이 이어져 있어도 하나하나는 공 모양이야!':b.kind.id==='tail'?'꼬리가 달려 있어도 몸은 길쭉한 막대 모양이야.':b.kind.id==='spiral'?'꼬불꼬불 꼬여 있지? 나선 모양 병을 찾아봐!':`이 세균의 몸 모양을 다시 봐! ${germShapes.find(s=>s.id===b.kind.jar)!.label}이야.`,mood:'hint'});
  const life=new AbortController();
  const labels:Record<string,string>={round:'동그란 세균',chain:'동그란 알갱이가 이어진 세균',rod:'길쭉한 세균',tail:'꼬리 달린 길쭉한 세균',spiral:'꼬불꼬불한 세균'};
  const speed:Record<string,number>={round:.012,chain:.012,rod:.03,tail:.07,spiral:.04};
  function spawn(kind=bugKinds[Math.floor(Math.random()*bugKinds.length)]){
   const n=el('button','catch-bug');n.type='button';n.dataset.bug=kind.id;n.setAttribute('aria-label',labels[kind.id]);n.append(sprite(kind.id));
   const a=Math.random()*Math.PI*2,b:Bug={kind,n,x:.12+Math.random()*.76,y:.15+Math.random()*.6,vx:Math.cos(a)*speed[kind.id],vy:Math.sin(a)*speed[kind.id],a,t:Math.random()*10,held:false,ignoreClick:false};
-  n.onclick=e=>{if(b.ignoreClick&&e.detail!==0){b.ignoreClick=false;return;}b.ignoreClick=false;select(picked===b?undefined:b);};n.onpointerdown=e=>grab(e,b);
+  n.onclick=e=>{if(b.ignoreClick&&e.detail!==0){b.ignoreClick=false;return;}b.ignoreClick=false;
+   if(lock.locked&&b===missed){lock.look();missed=undefined;paintMiss();select(b);hint(b);status.textContent=`${labels[b.kind.id]}의 몸 모양을 다시 봤어요. 같은 모양의 표본병을 눌러요.`;return;}
+   select(picked===b?undefined:b);};n.onpointerdown=e=>grab(e,b);
   field.append(n);bugs.push(b);place(b);return b;
  }
  function place(b:Bug){b.n.style.left=`${b.x*100}%`;b.n.style.top=`${b.y*100}%`;b.n.style.transform=`translate(-50%,-50%) rotate(${b.a}rad)`;}
- function select(b?:Bug){picked=b;for(const o of bugs){o.n.classList.toggle('is-picked',o===b);o.n.setAttribute('aria-pressed',String(o===b));}jars.classList.toggle('is-armed',!!b);
-  if(b){status.textContent=`${labels[b.kind.id]} 선택! 같은 모양의 표본병을 눌러요.`;playEffect('click');}
+ function select(b?:Bug,quiet=false){picked=b;for(const o of bugs){o.n.classList.toggle('is-picked',o===b);o.n.setAttribute('aria-pressed',String(o===b));}jars.classList.toggle('is-armed',!!b);
+  if(b&&!quiet){status.textContent=`${labels[b.kind.id]} 선택! 같은 모양의 표본병을 눌러요.`;playEffect('click');}
  }
  function grab(e:PointerEvent,b:Bug){
   if(e.button!==0||abortDrag||disposed||!bugs.includes(b))return;
@@ -51,10 +58,14 @@ export function catchGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,roo
   window.addEventListener('pointerup',end,{signal:stop.signal});window.addEventListener('pointercancel',end,{signal:stop.signal});
  }
  function drop(b:Bug,jar:string){
-  if(disposed||!bugs.includes(b))return;const j=jarNodes.get(jar)!;select();
-  if(b.kind.jar!==jar){r.misses++;changed();playEffect('retry');j.b.classList.remove('is-wrong');void j.b.offsetWidth;j.b.classList.add('is-wrong');b.x=.5;b.y=.45;place(b);select(b);
-   status.textContent='모양을 다시 비교해요. 고른 세균으로 다시 시도할 수 있어요.';
-   totoSay(root,{text:b.kind.id==='chain'?'동그란 알갱이가 줄줄이 이어져 있어도 하나하나는 공 모양이야!':b.kind.id==='tail'?'꼬리가 달려 있어도 몸은 길쭉한 막대 모양이야.':b.kind.id==='spiral'?'꼬불꼬불 꼬여 있지? 나선 모양 병을 찾아봐!':`이 세균의 몸 모양을 다시 봐! ${germShapes.find(s=>s.id===b.kind.jar)!.label}이야.`,mood:'hint'});return;
+  if(disposed||!bugs.includes(b))return;const j=jarNodes.get(jar)!;
+  // While locked the bacterium goes back to the middle, still picked, and the jars wait for the look.
+  if(lock.locked){b.x=.5;b.y=.45;place(b);select(b,true);status.textContent=`${LOOK_NOTE} 빛나는 세균을 눌러 몸 모양을 살펴봐요.`;missed?.n.focus({preventScroll:true});return;}
+  select();
+  if(b.kind.jar!==jar){r.misses++;changed();playEffect('retry');j.b.classList.remove('is-wrong');void j.b.offsetWidth;j.b.classList.add('is-wrong');b.x=.5;b.y=.45;place(b);
+   lock.miss(b.kind.id);missed=b;select(b,true);paintMiss();
+   status.textContent='모양이 달라요. 빛나는 세균을 다시 눌러 몸 모양을 살펴봐요.';
+   return;
   }
   if(jarCount(r,jar)>=JAR_GOAL){status.textContent='이 표본병은 두 마리를 다 모았어요. 다른 표본병도 채워 봐요.';return;}
   const newTail=b.kind.id==='tail'&&r.assignments.tail!=='yes';if(!addJarSpecimen(r,b.kind.id))return;
@@ -70,9 +81,11 @@ export function catchGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,roo
   }
  }
  for(const k of ['round','chain','round','rod','tail','rod','spiral','spiral'])spawn(bugKinds.find(b=>b.id===k)!);
+ // Reopened while locked: the same kind of bacterium waits in the middle, glowing.
+ if(lock.locked){missed=bugs.find(b=>b.kind.id===lock.held)??bugs[0];missed.x=.5;missed.y=.45;place(missed);select(missed,true);paintMiss();status.textContent=`${LOOK_NOTE} 빛나는 세균을 눌러 몸 모양을 살펴봐요.`;}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('reduced');
  const tick=(now:number)=>{if(disposed)return;const dt=Math.min(.05,(now-(last||now))/1000);last=now;
-  for(const b of bugs){if(b.held||b===picked)continue;b.t+=dt;if(b.kind.id==='round'||b.kind.id==='chain'){b.vx+=(Math.random()-.5)*.02*dt;b.vy+=(Math.random()-.5)*.02*dt;}if(b.kind.id==='spiral')b.a+=Math.sin(b.t*3)*dt*.8;if(b.kind.id==='rod'||b.kind.id==='tail')b.a=Math.atan2(b.vy,b.vx);
+  for(const b of bugs){if(b.held||b===picked||b===missed)continue;b.t+=dt;if(b.kind.id==='round'||b.kind.id==='chain'){b.vx+=(Math.random()-.5)*.02*dt;b.vy+=(Math.random()-.5)*.02*dt;}if(b.kind.id==='spiral')b.a+=Math.sin(b.t*3)*dt*.8;if(b.kind.id==='rod'||b.kind.id==='tail')b.a=Math.atan2(b.vy,b.vx);
    b.x+=b.vx*dt*(reduce?.3:1);b.y+=b.vy*dt*(reduce?.3:1);if(b.x<.07||b.x>.93){b.vx*=-1;b.x=clamp(b.x,.07,.93);}if(b.y<.1||b.y>.8){b.vy*=-1;b.y=clamp(b.y,.1,.8);}place(b);
   }raf=requestAnimationFrame(tick);
  };
