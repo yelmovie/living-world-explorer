@@ -10,7 +10,7 @@ import type {Stage,Evidence} from '../model';
 import {artFor,artTime,artKey} from '../artAssets';
 import {canvas,draw} from '../draw';
 import {addMark,markHint,markValid,observedKind} from '../observation';
-import {isGermTask,germSummary} from '../germ-lab';
+import {isGermTask,germSummary,successFor} from '../germ-lab';
 import {modelButton} from '../models';
 import {currentRun,startRun,designCorrect} from '../inquiry-runs';
 import {publishRecord} from '../inquiry-records';
@@ -20,7 +20,7 @@ import {activityIllustration} from '../experience';
 import {prepareInquiry,validTrackPair,validTimelinePair,reflectClaim,introduction} from '../inquiry-preparation';
 import {chooseCase} from '../inquiry-actions';
 import {mountScopeDecor} from '../renderers/scope-view';
-import {mountTotoHint} from '../toto-hint';
+import {mountTotoHint,totoSay} from '../toto-hint';
 import '../inquiry-controls.css';
 import '../inquiry-simplified.css';
 import {termChips} from './inquiry-evidence';
@@ -132,7 +132,9 @@ export function inquiryScene(ctx:Context,stage:Stage){
  const save=()=>{feedback.textContent='';r.submitted=false;ctx.save();updateStatus();};
  const paint=()=>{view?.refresh();save();};
  if(task.kind==='track'){const keep=setInterval(()=>{if(trackPlay&&demoStep<0&&ready&&view&&r.level<2&&!validTrackPair(r))view.setPlaying(true);},300);ctx.cleanup(()=>clearInterval(keep));}
- const info=(text:string,kind:'retry'|'success'='retry')=>{feedback.dataset.kind=kind;feedback.textContent=text;};
+ // 2026-12-25: these activities' screens do not call Toto themselves, so a mistake brings out his recorded second hint.
+ const totoOnRetry=['M2-1','M2-2','M2-3','M2-4','M5-4'].includes(task.id);
+ const info=(text:string,kind:'retry'|'success'='retry')=>{feedback.dataset.kind=kind;feedback.textContent=text;if(kind==='retry'&&totoOnRetry&&task.hints)totoSay(ctx.host,{text:task.hints[1],mood:'hint'});};
  const source=(id:string,fromList=false)=>{
   const it=task.items.find(i=>i.id===id);if(!it||running||disposed)return;
   if(task.kind==='review'&&!r.assignments.initial)return info('새 자료를 보기 전 생각을 먼저 골라요.');
@@ -473,7 +475,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   const pips=el('div','discovery-pips');pips.setAttribute('role','img');pips.setAttribute('aria-label',`발견 도장 4개 중 ${found}개`);
   for(const [i,t] of list.entries())pips.append(el('span',progress.records[t.id]?.completedAt?(i===index?'pip on fresh':'pip on'):'pip'));
   pips.append(el('span','pip-label',`발견 도장 ${found} / 4`));
-  const card=el('div','discovery-card');card.append(activityIllustration(task,'discovery-stamp',r),emphasizeScience(heading(task.success)),...task.terms?.length?[termChips(task.terms)]:[]);const model=modelButton(task.id);if(model)card.append(model);
+  const card=el('div','discovery-card');card.append(activityIllustration(task,'discovery-stamp',r),emphasizeScience(heading(successFor(task,r))),...task.terms?.length?[termChips(task.terms)]:[]);const model=modelButton(task.id);if(model)card.append(model);
   const onward=paragraph('','discovery-next');
   if(index===3)onward.textContent='발견 네 개를 모두 모았어요. 연구소를 복구해요.';
   else onward.append(el('span','discovery-next-label','다음 발견'),list[index+1].title);
@@ -485,7 +487,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   ctx.save();
   ctx.go(index+1<2?stages.find(s=>s.id===stage)!.entry:stages.find(s=>s.id===stage)!.exit);},'primary')],{showClose:false});
   dialog.classList.add('discovery-dialog');
-  voiceDialog(dialog,[task.success]);
+  voiceDialog(dialog,[successFor(task,r)]);
  },'primary',true);
  recordButton=next;
  if(demoButton)left.append(demoButton);

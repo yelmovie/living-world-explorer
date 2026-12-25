@@ -44,6 +44,12 @@ export function addJarSpecimen(r:InquiryRecord,kind:string):boolean{
 
 export const streaked=(r:InquiryRecord)=>culturePlaces.filter(p=>r.assignments[`dish_${p.id}`]==='streaked').map(p=>p.id);
 
+/** 2026-12-25: the M3-3 record names the places this learner swabbed instead of a fixed list; other tasks keep their sentence. */
+export function successFor(task:InquiryTask,r:InquiryRecord|undefined):string{
+ const names=task.kind==='culture'&&r?culturePlaces.filter(p=>streaked(r).includes(p.id)).map(p=>p.label):[];
+ return names.length>=CULTURE_GOAL?`${names.join('·')}에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.`:task.success;
+}
+
 /** Match the spoken hint to the specimens the learner actually cultured. */
 export function cultureWrongHint(r:InquiryRecord,conclusion:string):string{
  const names=culturePlaces.filter(p=>streaked(r).includes(p.id)).map(p=>p.label).join('·');

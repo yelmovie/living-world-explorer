@@ -109,6 +109,8 @@ async function completeTask(task,replay=false){
  else if(['collect','connect','sort','microscope','timeline','sample'].includes(task.kind)||['M5-1','M5-2','M5-3'].includes(task.id)||task.stage==='M3')await page.locator('.discovery-dialog').waitFor({timeout:9000}).catch(()=>btn('발견 기록하기').click());else await btn('발견 기록하기').click();
  await page.locator('.discovery-dialog').waitFor();
  assert.match(await page.locator('.discovery-dialog .pip-label').innerText(),new RegExp(`발견 도장 ${task.order} / 4`));
+ // 2026-12-25: the M3-3 record names the dishes this run swabbed (hand, soil, pond).
+ if(task.id==='M3-3')assert.match(await page.locator('.discovery-dialog').innerText(),/손바닥·화분 흙·연못 물에서 채집한 접시/);
  await btn(task.order===4?'연구소 복구하기':'다음 발견으로').click();
  }
  if(task.order===4&&!replay){

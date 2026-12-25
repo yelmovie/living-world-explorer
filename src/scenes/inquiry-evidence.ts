@@ -5,7 +5,7 @@ import type {Evidence} from '../model';
 import {artFor,artTime,artKey} from '../artAssets';
 import {canvas,draw} from '../draw';
 import {observedKind} from '../observation';
-import {isGermTask,germSummary} from '../germ-lab';
+import {isGermTask,germSummary,successFor} from '../germ-lab';
 import {modelButton} from '../models';
 import {currentRun} from '../inquiry-runs';
 import {scienceTerms,emphasizeScience} from '../science-terms';
@@ -34,7 +34,7 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
   for(const [id,label] of Object.entries(labels))if(record.assignments[id])row.append(paragraph(`${label} → ${record.assignments[id]==='supported'?'자료로 설명할 수 있어요':'설명을 다시 살펴봐요'}`));
   box.append(row);
   continue;}
-  if(compact){row.append(el('strong','',task.title),keepBracketWords(emphasizeScience(paragraph(task.success))));
+  if(compact){row.append(el('strong','',task.title),keepBracketWords(emphasizeScience(paragraph(successFor(task,record)))));
   if(task.kind==='build'){const run=currentRun(record);
   row.append(paragraph(`실행 당시 예상: ${(run?.prediction||record.prediction)==='supported'?'이어짐':'멈춤'} / 결과: ${(run?.result||record.runResult)==='supported'?'이어짐':'멈춤'}`));}
   box.append(row);
@@ -71,7 +71,7 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
    row.append(preview);
   }else if(art){const image=el('img');image.src=art.src;image.alt=art.label;row.append(image);}
   if(!taskId)row.append(el('strong','',task.title));
-  row.append(keepBracketWords(emphasizeScience(paragraph(task.success))));if(task.terms?.length)row.append(termChips(task.terms));const model=modelButton(task.id,'3D로 보기');if(model)row.append(model);
+  row.append(keepBracketWords(emphasizeScience(paragraph(successFor(task,record)))));if(task.terms?.length)row.append(termChips(task.terms));const model=modelButton(task.id,'3D로 보기');if(model)row.append(model);
   const beforeDetails=row.children.length;
   if(isGermTask(task))row.append(...germSummary(task,record).map(line=>paragraph(line)));
   else if(task.kind==='microscope'){row.append(paragraph(`내 관찰 사진 · 초점 ${record.focus} · 특징을 확대해 살펴봤어요`));const seen=task.features?.find(f=>f.id===record.assignments.feature);if(seen)row.append(paragraph(`내가 본 특징: ${seen.label}`));}

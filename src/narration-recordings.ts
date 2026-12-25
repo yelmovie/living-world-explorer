@@ -1388,5 +1388,173 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "text": "이번에 고른 손바닥·화분 흙·연못 물·문손잡이·먹다 남은 빵 접시를 빈 접시와 비교해 봐. 눈에 깨끗해 보였던 곳의 접시에도 무리가 있니?",
     "speaker": "toto",
     "duration": 12.042449
+  },
+  "discovery-M3-3-hand-soil-pond": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-pond.mp3",
+    "text": "손바닥·화분 흙·연못 물에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 10.08
+  },
+  "discovery-M3-3-hand-soil-knob": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-knob.mp3",
+    "text": "손바닥·화분 흙·문손잡이에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.51
+  },
+  "discovery-M3-3-hand-soil-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-bread.mp3",
+    "text": "손바닥·화분 흙·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.85
+  },
+  "discovery-M3-3-hand-pond-knob": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-pond-knob.mp3",
+    "text": "손바닥·연못 물·문손잡이에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.69
+  },
+  "discovery-M3-3-hand-pond-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-pond-bread.mp3",
+    "text": "손바닥·연못 물·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 10.97
+  },
+  "discovery-M3-3-hand-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-knob-bread.mp3",
+    "text": "손바닥·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.35
+  },
+  "discovery-M3-3-soil-pond-knob": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-soil-pond-knob.mp3",
+    "text": "화분 흙·연못 물·문손잡이에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.51
+  },
+  "discovery-M3-3-soil-pond-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-soil-pond-bread.mp3",
+    "text": "화분 흙·연못 물·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.69
+  },
+  "discovery-M3-3-soil-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-soil-knob-bread.mp3",
+    "text": "화분 흙·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.35
+  },
+  "discovery-M3-3-pond-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-pond-knob-bread.mp3",
+    "text": "연못 물·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 9.93
+  },
+  "discovery-M3-3-hand-soil-pond-knob": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-pond-knob.mp3",
+    "text": "손바닥·화분 흙·연못 물·문손잡이에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 10.79
+  },
+  "discovery-M3-3-hand-soil-pond-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-pond-bread.mp3",
+    "text": "손바닥·화분 흙·연못 물·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 12.41
+  },
+  "discovery-M3-3-hand-soil-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-knob-bread.mp3",
+    "text": "손바닥·화분 흙·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 10.79
+  },
+  "discovery-M3-3-hand-pond-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-pond-knob-bread.mp3",
+    "text": "손바닥·연못 물·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 11.44
+  },
+  "discovery-M3-3-soil-pond-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-soil-pond-knob-bread.mp3",
+    "text": "화분 흙·연못 물·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 10.55
+  },
+  "discovery-M3-3-hand-soil-pond-knob-bread": {
+    "src": "assets/audio/voice/moa/discovery-M3-3-hand-soil-pond-knob-bread.mp3",
+    "text": "손바닥·화분 흙·연못 물·문손잡이·먹다 남은 빵에서 채집한 접시에 세균 무리가 자랐어요. 세균은 우리 주변 거의 모든 곳에 살아요.",
+    "speaker": "moa",
+    "duration": 12.72
+  },
+  "toto-hint-M2-1-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-1-1-20261225.mp3",
+    "text": "먼저 연못 그림에서 물을 뜰 곳을 하나 골라 봐!",
+    "speaker": "toto",
+    "duration": 4.0
+  },
+  "toto-hint-M2-1-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-1-2-20261225.mp3",
+    "text": "장소를 고른 다음 스포이드로 물을 담고, 유리판으로 옮기는 순서를 떠올려 봐.",
+    "speaker": "toto",
+    "duration": 6.01
+  },
+  "toto-hint-M2-2-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-2-1-20261225.mp3",
+    "text": "현미경으로 바꾼 다음 초점 손잡이를 천천히 돌려 봐!",
+    "speaker": "toto",
+    "duration": 4.15
+  },
+  "toto-hint-M2-2-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-2-2-20261225.mp3",
+    "text": "해캄의 마디가 또렷해질 때까지 초점을 맞추고 관찰 사진을 남겨 봐.",
+    "speaker": "toto",
+    "duration": 5.28
+  },
+  "toto-hint-M2-3-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-3-1-20261225.mp3",
+    "text": "처음 사진을 찍고, 짚신벌레가 움직인 다음에 나중 사진을 찍어 봐!",
+    "speaker": "toto",
+    "duration": 5.28
+  },
+  "toto-hint-M2-3-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-3-2-20261225.mp3",
+    "text": "점선과 지금 몸을 견주어 보고, 현미경에서는 몸 바깥쪽을 천천히 살펴봐.",
+    "speaker": "toto",
+    "duration": 6.32
+  },
+  "toto-hint-M2-4-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-4-1-20261225.mp3",
+    "text": "카드를 하나 골라 해캄 이야기인지, 짚신벌레 이야기인지 먼저 생각해 봐!",
+    "speaker": "toto",
+    "duration": 5.51
+  },
+  "toto-hint-M2-4-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M2-4-2-20261225.mp3",
+    "text": "앞에서 찍은 해캄 사진과 짚신벌레 사진을 떠올리며 카드를 다시 견주어 봐.",
+    "speaker": "toto",
+    "duration": 5.93
+  },
+  "toto-hint-M5-1-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M5-1-1-20261225.mp3",
+    "text": "발효기에 넣을 재료와 병을 하나씩 골라 봐!",
+    "speaker": "toto",
+    "duration": 3.53
+  },
+  "toto-hint-M5-1-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M5-1-2-20261225.mp3",
+    "text": "넣는 것을 바꿔 가며 결과가 어떻게 달라지는지 견주어 봐.",
+    "speaker": "toto",
+    "duration": 4.65
+  },
+  "toto-hint-M5-4-1-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M5-4-1-20261225.mp3",
+    "text": "소개할 사례 카드를 하나 골라 근거를 먼저 읽어 봐!",
+    "speaker": "toto",
+    "duration": 3.76
+  },
+  "toto-hint-M5-4-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-hint-M5-4-2-20261225.mp3",
+    "text": "그 사례를 만들 때 어떤 생물이 일했는지 앞에서 한 설계를 떠올려 봐.",
+    "speaker": "toto",
+    "duration": 5.28
   }
 };
