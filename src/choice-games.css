@@ -79,11 +79,9 @@
  height:100%;
  min-height:0;
  object-fit:contain;
- filter:contrast(1.18) brightness(1.1);
  mix-blend-mode:multiply;
  pointer-events:none;
 }
-.lamp-food-organism:last-child>img{filter:grayscale(1) contrast(1.6)}
 .lamp-food-name{font-size:clamp(18px,1.4vw,20px);font-weight:800;line-height:1.25;white-space:nowrap;text-align:center}
 .lamp-food-role{justify-self:center;padding:0 8px;border-radius:999px;background:#e5f0d8;color:#2f5a32;font-size:clamp(18px,1.4vw,19px);font-weight:700;line-height:1.4;white-space:nowrap}
 .lamp-food-organism:last-child .lamp-food-role{background:#e3edf6;color:#264c6e}
@@ -176,6 +174,11 @@
  .choice-lamp .choice-progress{grid-area:1/1;align-items:center}
  .choice-lamp .choice-tip{display:block;grid-area:1/2;font-size:16px;padding:3px 10px}
  .lamp-hand,.lamp-row,.why-row{grid-column:1/-1}
+}
+/* 2026-12-25: tall, narrow cards (portrait tablets) stack food over eater, so both pictures fill the height and the labels fit the width. */
+@media(min-width:660px) and (orientation:portrait){
+ .lamp-food-visual{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);row-gap:4px}
+ .lamp-food-arrow{justify-self:center;rotate:90deg}
 }
 /* 2026-12-25: on short screens the reason step keeps each case card to one block: its title until a reason is attached, then the reason. */
 @media(max-height:599px){

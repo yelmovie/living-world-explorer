@@ -26,7 +26,8 @@ function lampPicture(item:InquiryItem){
  const prey=picture(item);
  if(!item.feeding)return prey;
 
- const {prey:preyName,eater:eaterName,eaterImage}=item.feeding;
+ const {prey:preyName,eater:eaterName,eaterImage,preyImage}=item.feeding;
+ if(preyImage&&prey instanceof HTMLImageElement)prey.src=preyImage;
  const eater=el('img');
  eater.src=eaterImage;
  eater.alt='';

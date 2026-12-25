@@ -36,7 +36,7 @@ export const inquiryTasks:InquiryTask[]=[
   {...item('yogurt-case','요구르트 만들기','유산균이 우유를 새콤한 요구르트로 바꿔요.','help','yogurt'),group:'세균',reason:'유산균이 우유 속 당을 이용해 젖산을 만들어서 우유가 걸쭉하고 새콤해져요.',who:'사람이 새콤한 요구르트를 먹을 수 있어요',hint:'이 생물 덕분에 무엇을 할 수 있게 됐는지 읽어 봐!'},
   {...item('leaf-case','낙엽 분해','균류와 세균이 낙엽을 분해해 낙엽 속 양분의 일부가 흙으로 돌아가요.','help','leaf'),group:'균류·세균',reason:'균류와 세균이 죽은 낙엽을 분해해서 양분이 흙으로 돌아가요.',who:'숲의 흙이 양분을 다시 얻어요',hint:'죽은 낙엽이 분해되지 않고 계속 쌓이면 숲은 어떻게 될지 생각해 봐!'},
   {...item('water-case','물속 먹이 관계','물벼룩은 짚신벌레를 먹고 영양분과 에너지를 얻어 자랄 수 있어요.','help','paramecium'),group:'원생생물',reason:'짚신벌레는 물벼룩 같은 물속 동물의 먹이가 돼요.',who:'물벼룩이 먹이를 먹고 자라요',
-   feeding:{prey:'짚신벌레',eater:'물벼룩',eaterImage:'assets/study/daphnia-pulex.webp',caption:'먹이에서 영양분과 에너지를 얻어 자라요.',result:'물벼룩이 먹이를 얻어요'},
+   feeding:{prey:'짚신벌레',eater:'물벼룩',eaterImage:'assets/study/daphnia-upright-20261225.webp',preyImage:'assets/study/paramecium-upright-20261225.webp',caption:'먹이에서 영양분과 에너지를 얻어 자라요.',result:'물벼룩이 먹이를 얻어요'},
    hint:'이번에는 먹는 물벼룩의 입장에서 생각해 봐. 먹이에서 무엇을 얻을까?'}
  ],[{id:'help',label:'도움을 줘요'},{id:'problem',label:'피해를 줘요'}],'네 생활 사건을 목적과 상황에 맞게 비교했어요.','카드에서 누가 어떤 영향을 받았는지 다시 살펴봐요.',{hints:['생물 이름보다 “이 상황”에서 무슨 일이 생겼는지 카드를 다시 읽어 봐!','그 일이 사람이나 다른 생물에게 좋은 일인지 곤란한 일인지 비교해 봐.']}),
  task('M4',4,'음식과 우리 몸의 새 사건을 풀어요','review','처음 생각을 고른 뒤 새 자료 두 장을 읽고, 내 주장과 그 근거를 골라요.','음식 만들기에 쓰는 균류가 있어요. 하지만 먹을 것에 생긴 곰팡이를 아무것이나 이용하는 것은 아니에요.',[
