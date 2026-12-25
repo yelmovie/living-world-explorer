@@ -23,6 +23,8 @@ const NONE='none',HOLD_MS=2500;
 const SHOWN:Record<string,string>={yeast:'효모',decompose:'낙엽 분해하는 생물',[NONE]:'아무것도 안 넣기'};
 /** Toto's cheer keeps its recorded wording; the M5-2 card itself now names only what yeast does, not what the dough will do. */
 const CHEER:Record<string,string>={'M5-2':'효모라는 균류가 반죽 속 당을 이용할 때 생긴 기체가 반죽을 부풀려요.'};
+/** 2026-12-25: what Toto says after an empty-jar run; the jar hint would talk past the result the learner just saw. */
+const EMPTY:Record<string,string>={'M5-2':'아무것도 넣지 않으니 반죽이 그대로야. 이번엔 다른 카드로 해 볼까?'};
 export function mountBuildGame(host:HTMLElement,task:InquiryTask,record:InquiryRecord,hooks:InquiryHooks):InquiryView{
  const bread=task.id==='M5-2';
  let disposed=false,running=false,progress=0,raf=0,holding=false;
@@ -95,8 +97,9 @@ export function mountBuildGame(host:HTMLElement,task:InquiryTask,record:InquiryR
  record.runResult=run.result;
  run.reflection=record.reflection=run.prediction===run.result?'matches':'differs';
  hooks.changed();
- playEffect(valid?'success':'retry');
-  const why=CHEER[task.id]||right.detail;totoSay(root,valid?{text:run.reflection==='matches'?'예상이 맞았어! '+why:'예상과 달랐지만 괜찮아. 결과를 보고 생각을 고치면 돼. '+why,mood:'cheer'}:{text:task.hints?.[1]||task.feedback,mood:'hint'});paint();}
+ // A right prediction of an unchanged bowl is not a mistake, so it does not get the mistake sound.
+ playEffect(valid?'success':run.reflection==='matches'?'snap':'retry');
+  const why=CHEER[task.id]||right.detail;totoSay(root,valid?{text:run.reflection==='matches'?'예상이 맞았어! '+why:'예상과 달랐지만 괜찮아. 결과를 보고 생각을 고치면 돼. '+why,mood:'cheer'}:{text:EMPTY[task.id]||task.hints?.[1]||task.feedback,mood:'hint'});paint();}
  const show=(p:number)=>{const valid=designCorrect(task,record);const steps=layers.length-1;layers.forEach((l,i)=>{l.style.opacity=String(i===0?1:valid?Math.max(0,Math.min(1,p*steps-(i-1))):0);});ring.style.setProperty('--p',String(p));};
  // bread: press and hold
  const warm=button('',()=>{},'primary build-action');const warmIcon=el('img');warmIcon.src='assets/ui/game/oven.webp';warmIcon.alt='';warm.append(warmIcon,el('span','',bread?'꾹 눌러 데우기':'톡톡 섞기'));

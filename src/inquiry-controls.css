@@ -190,6 +190,8 @@
  .large-text #app>.expedition-shell.link-task{grid-template-columns:minmax(0,1fr) 384px}
 }
 #app>.expedition-shell .expedition-tools[data-phase=evidence] .field-label{display:none}
+/* 2026-12-25: M4-4 keeps the chosen claim in view while the learner picks its evidence. */
+#app>.expedition-shell .expedition-tools .review-claim{grid-column:1/-1;margin:0;padding:6px 12px;border-radius:12px;background:#fff8e4;color:var(--ink-strong);font-weight:700;line-height:1.35;word-break:keep-all}
 @media(min-width:660px) and (max-height:640px){
  .large-text #app>.expedition-shell .expedition-panel{gap:4px}
  .large-text #app>.expedition-shell .inquiry-status{padding-bottom:8px}

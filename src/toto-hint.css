@@ -20,3 +20,15 @@
 .toto-close{position:absolute;top:2px;right:2px;width:48px;height:48px;border:0;border-radius:50%;background:none;color:#8a6d66;font-size:26px;line-height:1;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.toto-hint.nudge .toto-hint-toggle,.toto-bubble.pop{animation:none}}
 @media(max-height:480px){.toto-hint-label{display:none}.toto-hint-toggle{min-height:44px;font-size:16px;padding-right:2px}.toto-hint-toggle img{width:40px;height:40px}.toto-bubble{width:min(340px,60vw);padding:10px 14px}.toto-bubble-text{font-size:17px}}
+/* 2026-12-25: along a full-width footer the bubble sits beside Toto (toto-hint.ts place()), one row: line, 더 알려줘, ×. */
+.toto-hint.is-inline>.toto-bubble{display:flex;align-items:center;gap:8px;padding:6px 4px 6px 16px;pointer-events:auto;box-shadow:0 6px 18px #3b221a33}
+.toto-hint.is-inline .toto-bubble-name{display:none}
+.toto-hint.is-inline .toto-bubble-text{order:1;flex:1;min-width:0;font-size:18px;line-height:1.4}
+.toto-hint.is-inline .toto-more{order:2;flex:none;margin-top:0}
+.toto-hint.is-inline .toto-close{order:3;position:static;flex:none;width:44px;height:44px}
+.toto-hint.is-inline>.toto-bubble::after{left:-14px;bottom:17px;border:12px solid transparent;border-right:14px solid #f1b8c9;border-left:0}
+.toto-hint.is-inline>.toto-bubble[data-mood=cheer]::after{border-top-color:transparent;border-right-color:#9fd1a6}
+/* The button keeps only Toto's face while he talks, so the line has room for two rows at most. */
+.toto-hint.is-inline .toto-hint-label{display:none}
+.toto-hint.is-inline .toto-hint-toggle{padding-right:2px}
+@media(max-height:480px){.toto-hint.is-inline>.toto-bubble{padding-block:3px}.toto-hint.is-inline .toto-bubble-text{font-size:17px;line-height:1.25}}

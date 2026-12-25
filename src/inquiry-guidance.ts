@@ -64,7 +64,9 @@ export function guidance(task:InquiryTask,r:InquiryRecord,selectedCard=''){
   else if(unread)action=`‘${unread.label}’ 카드를 눌러 읽어요.`;
   else if(!r.assignments.claim)action='자료를 읽은 뒤, 내 주장을 골라요.';
   else if(!r.assignments.evidence)action='내 주장을 뒷받침하는 근거를 골라요.';
-  else if(issues.length)action='고른 근거가 내 주장을 뒷받침하는지 다시 살펴봐요.';
+  // 2026-12-25: say which part to fix; a wrong claim is not an evidence problem.
+  else if(issues.length&&r.assignments.claim!=='somehelp')action='이 주장으로 빵 반죽 자료도 설명할 수 있나요? ‘주장 다시 고르기’를 눌러 봐요.';
+  else if(issues.length)action='충치 자료가 내 주장을 뒷받침하나요? 다른 근거를 골라 봐요.';
  }else if(task.kind==='publish'){
   total=3;
   done=Number(!!r.assignments.case)+Number(!!r.assignments.action)+Number(!!r.assignments.case&&r.assignments.evidence===r.assignments.case);

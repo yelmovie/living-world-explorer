@@ -29,8 +29,12 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
   if(taskId&&task.id!==taskId)continue;
   const record=evidence.inquiry.records[task.id];if(!record?.completedAt)continue;
   const row=el('div','album-tile');const selected=task.items.find(it=>it.id===record.assignments.case);
-  if(task.kind==='review'&&!record.assignments.initial){row.append(el('strong','','이전 활동: 세균 주장의 근거 연결'),paragraph('이전 활동은 주장 연결로 완료했어요. 당시의 처음 생각은 별도로 기록하지 않았어요.'));
+  if(task.kind==='review'&&!record.assignments.initial){
   const labels:Record<string,string>={round:'세균에는 둥근 모양도 있어요',everybad:'모든 세균은 해로워요',manyplaces:'세균은 여러 곳에서 발견돼요',onlywater:'세균은 물에서만 살아요'};
+  // 2026-12-25: most old M4-4 records are the help/harm sort (2026-12-24); show what was chosen, in plain words.
+  const sorted=task.items.filter(it=>record.assignments[it.id]);
+  if(sorted.length){row.append(el('strong','',task.title),paragraph('도움과 피해로 나눠 본 기록이에요.'));for(const it of sorted)row.append(paragraph(`${it.label} → ${({help:'도움을 줘요',problem:'피해를 줘요'} as Record<string,string>)[record.assignments[it.id]]||'고른 칸 없음'}`));}
+  else row.append(el('strong','',task.title),paragraph('예전 활동으로 마친 기록이에요. 그때는 처음 생각을 따로 남기지 않았어요.'));
   for(const [id,label] of Object.entries(labels))if(record.assignments[id])row.append(paragraph(`${label} → ${record.assignments[id]==='supported'?'자료로 설명할 수 있어요':'설명을 다시 살펴봐요'}`));
   box.append(row);
   continue;}
@@ -85,7 +89,6 @@ export function inquiryEvidenceView(evidence:Evidence|undefined,compact=false,ta
    if(record.afterThought)row.append(paragraph(`관찰 후 생각: ${record.afterThought==='supported'?'사례처럼 이어져요':'중간에 멈춰요'}`));
    if(record.runs.length)row.append(paragraph(`실행 기록 ${record.runs.length}회 · 마지막 실험 ${run?.startedAt||'다시 확인 필요'}`));
   }else if(task.kind==='publish')row.append(paragraph(`내가 고른 사례: ${selected?.label||'선택 없음'} · ${task.targets.find(target=>target.id===record.assignments.action)?.label||'작용 선택 없음'}`));
-  else if(task.kind==='review'&&!record.assignments.initial)row.append(paragraph('예전 방식(도움·피해 고르기)으로 마친 기록이에요.'));
   else if(task.kind==='review'){
    row.append(paragraph(`처음 생각: ${record.assignments.initial==='allbad'?'작은 생물은 모두 해로울 것 같다':'도움을 주는 작은 생물도 있을 것 같다'}`),paragraph(`선택한 주장: ${task.targets.find(t=>t.id===record.assignments.claim)?.label||
      '이전 연결 활동 기록'}`),paragraph(`근거: ${task.items.find(it=>it.id===record.assignments.evidence)?.detail||'이전 기준에서 남긴 연결 기록'}`),paragraph(record.assignments.decision==='keep'?'처음 주장을 유지했어요.':

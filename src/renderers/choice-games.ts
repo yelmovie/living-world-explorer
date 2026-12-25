@@ -33,12 +33,13 @@ function lampPicture(item:InquiryItem){
  eater.draggable=false;
  const visual=el('span','lamp-food-visual');
  visual.setAttribute('aria-hidden','true');
- const group=(name:string,image:HTMLElement)=>{
+ const group=(name:string,image:HTMLElement,role:string)=>{
   const part=el('span','lamp-food-organism');
-  part.append(image,el('span','lamp-food-name',name));
+  part.append(image,el('span','lamp-food-name',name),el('span','lamp-food-role',role));
   return part;
  };
- visual.append(group(preyName,prey),el('span','lamp-food-arrow','→'),group(eaterName,eater));
+ // 2026-12-25: the roles keep the arrow from reading as 「잡아먹는다」.
+ visual.append(group(preyName,prey,'먹이'),el('span','lamp-food-arrow','→'),group(eaterName,eater,'먹는 생물'));
  return visual;
 }
 
@@ -92,7 +93,7 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
  const inside=(node:Element,x:number,y:number)=>{const b=node.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;};
  const shake=(node:HTMLElement)=>{node.classList.remove('is-shake');void node.offsetWidth;node.classList.add('is-shake');};
  const progress=el('div','choice-progress');const dots=items.map(()=>el('span'));progress.append(...dots);
- const paintDots=(current=-1)=>dots.forEach((d,i)=>{d.className=placed(items[i])?'done':i===current?'now':'';});
+ const paintDots=(current=-1,done=placed)=>dots.forEach((d,i)=>{d.className=done(items[i])?'done':i===current?'now':'';});
  let refresh:()=>void=()=>{};
 
  if(mode==='stamp'||mode==='swipe'){
@@ -205,7 +206,7 @@ export function mountChoiceGame(host:HTMLElement,task:InquiryTask,record:Inquiry
    const why=whyPhase();lamps.hidden=why;whyRow.hidden=!why;root.classList.toggle('is-why',why);tip.textContent=why?'까닭 카드를 골라 알맞은 사건 카드에 붙여요. 한 장은 남아요.':task.instruction;
    for(const {w,b} of whyCards){b.classList.toggle('is-used',used(w.id));b.classList.toggle('is-selected',whySel===w.id);b.setAttribute('aria-pressed',String(whySel===w.id));}
    for(const {t,z,chips} of zones){const its=items.filter(it=>placed(it)&&it.target===t.id);z.classList.toggle('is-lit',its.length>0);if(chips.childElementCount!==its.length)chips.replaceChildren(...its.map(it=>el('span','lamp-chip',it.feeding?.result||it.label)));}
-   root.classList.toggle('is-armed',!!selected||!!whySel);root.classList.toggle('is-complete',items.every(placed)&&items.every(attached));paintDots();
+   root.classList.toggle('is-armed',!!selected||!!whySel);root.classList.toggle('is-complete',items.every(placed)&&items.every(attached));paintDots(-1,why?it=>placed(it)&&attached(it):placed);
   };
   refresh();
  }

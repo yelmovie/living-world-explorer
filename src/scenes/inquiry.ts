@@ -56,6 +56,8 @@ box.append(b,talk);
 return box;}
 export function inquiryScene(ctx:Context,stage:Stage){
  const progress=ctx.attempt.inquiry;const list=tasksFor(stage);let index=progress.current[stage]??0;index=Math.max(0,Math.min(3,index));const task=list[index];const r=progress.records[task.id]??=prepareInquiry(task);let disposed=false;ctx.cleanup(()=>disposed=true);
+ // 2026-12-25: a save from before the 「옮겨 간 곳」 tap can sit in the microscope; open the overlay that step now asks for.
+ if(task.kind==='track'&&!r.completedAt&&r.level===2&&validTrackPair(r)&&r.assignments.moved!=='yes')r.level=0;
  const linking=['collect','connect','sort'].includes(task.kind),quiz=linking&&task.id!=='M1-4',lapse=task.kind==='timeline'&&['M4-1','M4-2'].includes(task.id),scope=['M1-2','M1-3'].includes(task.id),brew=['M5-1','M5-2','M5-3'].includes(task.id),germ=isGermTask(task),board=quiz||lapse||scope||brew||germ;
  ctx.host.classList.add('expedition-shell',`stage-${stage}`);
  ctx.host.classList.toggle('link-task',linking&&!quiz);
@@ -112,7 +114,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
   updateReadouts();
   const g=guidance(task,r,selectedCard);
   status.hidden=(linking||task.kind==='review')&&!sourcePreview.hidden;
-  counter.textContent=g.ready?(task.kind==='review'&&r.assignments.initial?(r.assignments.decision==='revise'?'✓ 생각 수정 · 기록 준비':'✓ 생각 유지 · 기록 준비'):'✓ 기록 준비 완료'):`${g.done} / ${g.total}`;
+  counter.textContent=g.ready?(task.kind==='review'&&r.assignments.initial?(r.assignments.decision==='revise'?'✓ 생각을 바꿨어요':'✓ 생각이 그대로예요'):'✓ 기록 준비 완료'):`${g.done} / ${g.total}`;
   showMeter(g.done,g.total);
   const instruction=editingClaim?'두 자료를 떠올리며 내 주장을 다시 골라요.':editingAction?'고른 사례에 쓰인 생물의 작용을 다시 골라요.':running?'설계도에서 작용이 어느 칸까지 이어지는지 살펴봐요.':g.action;
   const moved=task.kind==='track'&&Number.isFinite(r.pins[0])&&Math.abs(Math.round(trackPlay&&liveTime!==undefined?liveTime:r.time)-r.pins[0])>=3;
@@ -133,7 +135,7 @@ export function inquiryScene(ctx:Context,stage:Stage){
  const paint=()=>{view?.refresh();save();};
  if(task.kind==='track'){const keep=setInterval(()=>{if(trackPlay&&demoStep<0&&ready&&view&&r.level<2&&!validTrackPair(r))view.setPlaying(true);},300);ctx.cleanup(()=>clearInterval(keep));}
  // 2026-12-25: these activities' screens do not call Toto themselves, so a mistake brings out his recorded second hint.
- const totoOnRetry=['M2-1','M2-2','M2-3','M2-4','M5-4'].includes(task.id);
+ const totoOnRetry=['M2-1','M2-2','M2-3','M2-4','M4-4','M5-4'].includes(task.id);
  const info=(text:string,kind:'retry'|'success'='retry')=>{feedback.dataset.kind=kind;feedback.textContent=text;if(kind==='retry'&&totoOnRetry&&task.hints)totoSay(ctx.host,{text:task.hints[1],mood:'hint'});};
  const source=(id:string,fromList=false)=>{
   const it=task.items.find(i=>i.id===id);if(!it||running||disposed)return;
@@ -305,12 +307,13 @@ export function inquiryScene(ctx:Context,stage:Stage){
    view?.animateRun(valid,finish);},'primary observation-play run-play',running||!r.prediction||!task.targets.every(t=>r.assignments[t.id])));
    if(run){const same=run.reflection==='matches';const verdict=paragraph(same?'내 예상과 같았어요!':'내 예상과 달랐어요. 결과를 보고 생각을 고쳤어요.','run-reflection');verdict.dataset.result=run.reflection;tools.append(verdict);}
   }else if(task.kind==='review'){
-   if(!r.assignments.initial)tools.append(choices([{id:'allbad',label:'작은 생물은 모두 해로울 것 같아요'},{id:'somehelp',label:'도움을 주는 작은 생물도 있을 것 같아요'}],'',v=>{r.assignments.initial=v;reflectClaim(r);save();controls();}));
+   if(!r.assignments.initial&&r.completedAt)tools.append(paragraph('도움과 피해로 나눠 본 기록이에요.'));
+   else if(!r.assignments.initial)tools.append(choices([{id:'allbad',label:'작은 생물은 모두 해로울 것 같아요'},{id:'somehelp',label:'도움을 주는 작은 생물도 있을 것 같아요'}],'',v=>{r.assignments.initial=v;reflectClaim(r);save();controls();}));
    else if(!task.items.every(it=>r.opened.includes(it.id)))task.items.forEach(it=>tools.append(button((r.opened.includes(it.id)?'✓ ':'')+it.label,()=>source(it.id))));
    else if(!r.assignments.claim||editingClaim){
     tools.append(paragraph('자료를 읽은 뒤, 내 주장','field-label'),choices(task.targets,r.assignments.claim||'',v=>{r.assignments.claim=v;editingClaim=false;sourcePreview.hidden=true;reflectClaim(r);save();controls();}));
    }else{
-    tools.append(paragraph('내 주장을 뒷받침하는 근거','field-label'),choices(task.items.map(it=>({id:it.id,label:it.label.replace('새 자료: ','')})),r.assignments.evidence||'',v=>{r.assignments.evidence=v;save();controls();}),button('주장 다시 고르기',()=>{editingClaim=true;controls();},'text-button'));
+    tools.append(paragraph(`내 주장: ${task.targets.find(t=>t.id===r.assignments.claim)?.label}`,'review-claim'),paragraph('내 주장을 뒷받침하는 근거','field-label'),choices(task.items.map(it=>({id:it.id,label:it.label.replace('새 자료: ','')})),r.assignments.evidence||'',v=>{r.assignments.evidence=v;save();controls();}),button('주장 다시 고르기',()=>{editingClaim=true;controls();},'text-button'));
 
    }
   }else if(task.kind==='publish'){

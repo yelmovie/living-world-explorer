@@ -4,3 +4,6 @@
 .is-pond .fungi-hand{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* Before all three are judged a placed card shows no check mark. */
 .is-pond .fungi-slot.is-placed:not(.is-checked)>.fungi-slot-done{display:none}
+/* M2-4 has no side panel: one column, footer full width (doubled attribute beats the older media rules). */
+#app>.expedition-shell[data-kind=summary][data-kind=summary],.large-text #app>.expedition-shell[data-kind=summary][data-kind=summary]{grid-template-columns:minmax(0,1fr)}
+#app>.expedition-shell[data-kind=summary][data-kind=summary] .expedition-footer{grid-column:1/-1}

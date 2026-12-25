@@ -694,10 +694,10 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 3.4
   },
   "toto-092": {
-    "src": "assets/audio/voice/toto/toto-092.mp3",
-    "text": "반죽을 부풀리는 기체를 만드는 생물이 어느 병에 있는지 카드 설명을 비교해 봐.",
+    "src": "assets/audio/voice/toto/toto-092-v2.mp3",
+    "text": "효모 카드를 다시 읽어 봐. 효모가 반죽 속 당을 이용하면 무엇이 생길까?",
     "speaker": "toto",
-    "duration": 5.41
+    "duration": 6.24
   },
   "toto-093": {
     "src": "assets/audio/voice/toto/toto-093.mp3",
@@ -724,10 +724,10 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "duration": 4.15
   },
   "toto-097": {
-    "src": "assets/audio/voice/toto/toto-097.mp3",
-    "text": "4단원 낙엽 조사에서 낙엽을 바꾼 것이 무엇이었는지 카드 설명과 비교해 봐.",
+    "src": "assets/audio/voice/toto/toto-097-v2.mp3",
+    "text": "4단원 낙엽 조사를 떠올려 봐. 균류와 세균은 낙엽에 무슨 일을 했을까?",
     "speaker": "toto",
-    "duration": 5.64
+    "duration": 6.16
   },
   "toto-098": {
     "src": "assets/audio/voice/toto/toto-098.mp3",
@@ -1556,5 +1556,11 @@ export const narrationRecordings:Record<string,{src:string;text:string;speaker:s
     "text": "그 사례를 만들 때 어떤 생물이 일했는지 앞에서 한 설계를 떠올려 봐.",
     "speaker": "toto",
     "duration": 5.28
+  },
+  "toto-empty-M5-2-20261225": {
+    "src": "assets/audio/voice/toto/toto-empty-M5-2-20261225.mp3",
+    "text": "아무것도 넣지 않으니 반죽이 그대로야. 이번엔 다른 카드로 해 볼까?",
+    "speaker": "toto",
+    "duration": 5.36
   }
 };
