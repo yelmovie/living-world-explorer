@@ -70,7 +70,7 @@ export function normalizeMapHits(value,ids) {
  * only position the drawing and its accessible control. The caller owns save/reset.
  */
 export function mountMapEncounters({
-  host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
+  host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,onPress=()=>{},
   clearStage=()=>null,requiredFoes=0,art,tone=()=>{},voice=null,palette='#a855f7',reach=90,contact=22,
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -160,7 +160,9 @@ export function mountMapEncounters({
   // 2026-12-26: attack as the finger lands (like 5번 8a67cb7): with a finger already on a direction button a second finger makes no click.
   // The click that follows a one-finger tap is swallowed; a keyboard press (detail 0) still attacks.
   let pressed=false;
-  attack.addEventListener('pointerdown',event=>{event.stopPropagation();if(event.button>0)return;pressed=true;hit();},{signal});
+  attack.addEventListener('pointerdown',event=>{event.stopPropagation();if(event.button>0)return;pressed=true;
+    // A paused map keeps no villain in reach; after onPress resumes it, hit once the next frames picked the villain again.
+    if(onPress())requestAnimationFrame(()=>requestAnimationFrame(hit));else hit();},{signal});
   attack.addEventListener('click',event=>{if(event.detail>0&&pressed){pressed=false;return;}hit();},{signal});
   view?.addEventListener('keydown',event=>{
     if(!current||attack.hidden||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||paused()||

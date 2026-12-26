@@ -297,6 +297,8 @@ function map(ctx:Context){
  if(mode!=='follow')setMode('follow',false);}};
  document.addEventListener('keydown',cancelGuidedByKey,true);ctx.cleanup(()=>document.removeEventListener('keydown',cancelGuidedByKey,true));
  let mode:'follow'|'hand'|'overview'='follow',pan={x:0,y:0},translation={x:0,y:0},zoom=1;
+ // 2026-12-26: true while hand mode came from a one-finger drag (a palm drifting 8px), not from the hand button.
+ let dragHand=false;
  let cameraW=0,cameraH=0,landW=0,landH=0,lastFrame=0,followFrame=0;
  let returnView:{mode:'follow'|'hand',zoom:number,center:{x:number;y:number}}|undefined;
  const currentCenter=()=>({x:(cameraW/2-translation.x)/(landW||1),y:(cameraH*.55-translation.y)/(landH||1)});
@@ -351,6 +353,7 @@ function map(ctx:Context){
  refreshEncounterStatus();
  const setMode=(next:typeof mode,stop=true)=>{
   if(mode===next)return;
+  dragHand=false;
   const wasOverview=mode==='overview';
   if(next==='overview'&&mode!=='overview')returnView={mode,zoom,center:currentCenter()};
   if(next==='hand')pan={...translation};
@@ -370,6 +373,8 @@ function map(ctx:Context){
   requiredFoes:0,host:camera,clearStage:()=>clearStage,stages:foesOn?mapVillainStages.filter((_,i)=>done[i]):[],progress:ctx.attempt.mapHits,
   onSave:patch=>{const won=wonRewardCards(ctx.attempt.mapHits,patch);if(won.length)cardWon=true;ctx.attempt.mapHits={...ctx.attempt.mapHits,...patch};refreshEncounterStatus();void save(state).then(showStorageWarning);won.forEach(awardCard);},
   blocked:()=>disposed||mode!=='follow'||guided>=0||ctx.host.dataset.mapReady!=='true'||rewardCardDue(),
+  // 2026-12-26 (like 10번 1b02688): pressing 「공격」 drops a palm's drag and the hand mode it turned on; the hand button's mode stays.
+  onPress:()=>{if(!dragHand)return false;grab=undefined;camera.classList.remove('grabbing');setMode('follow',false);return true;},
   reduced,art:{left:'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#bd84ff',reach:102,contact:24,
   voice:text=>{playVoiceLine(text);},
   // 2026-11-19 sound pass 2 (celebration order): the last villain's card ends on the set-complete jingle, which is the
@@ -414,14 +419,16 @@ function map(ctx:Context){
  e.stopPropagation();
  if(!camera.classList.contains('grabbing')){cancelTravel();
  m?.cancel();
- setMode('hand');
+ if(mode!=='hand'){setMode('hand');dragHand=true;}
  camera.setPointerCapture(e.pointerId);
  camera.focus({preventScroll:true});
  camera.classList.add('grabbing');}
  pan={x:grab.start.x+dx,y:grab.start.y+dy};
  frame(position);
  m?.bounds();},true);
- const release=()=>{grab=undefined;camera.classList.remove('grabbing');};camera.addEventListener('pointerup',release);camera.addEventListener('pointercancel',release);camera.addEventListener('lostpointercapture',release);
+ const release=()=>{grab=undefined;camera.classList.remove('grabbing');};camera.addEventListener('pointerup',release);camera.addEventListener('pointercancel',release);
+ // 2026-12-26: taking the capture mid-drag makes the touched inner element lose it, and that event bubbles here; only the map's own loss ends the drag.
+ camera.addEventListener('lostpointercapture',e=>{if(e.target===camera)release();});
  camera.addEventListener('click',e=>{if(mode==='hand'&&e.detail!==0&&!(e.target as Element).closest('button')){e.preventDefault();e.stopPropagation();}},true);
 
  let conversation:HTMLDialogElement|undefined;
