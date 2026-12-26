@@ -71,3 +71,9 @@ export async function lockTaps(page){
   if(await glows()!==before)problems.push(`${s.name}: the tap changed the lock`);}
  return {tapped:spots.length,problems};
 }
+/** 2026-12-26: real touches (CDP): one finger holds `hold`, a second finger taps `tap` and lifts, then the first lifts. A second finger makes no click. */
+export async function twoFingerTap(page,hold,tap){
+ const cdp=await page.context().newCDPSession(page),mid=async l=>{const b=await l.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};};
+ const a={...await mid(hold),id:1},b={...await mid(tap),id:2},send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ await send('touchStart',[a]);await page.waitForTimeout(400);await send('touchStart',[a,b]);await page.waitForTimeout(90);await send('touchEnd',[a]);await page.waitForTimeout(300);await send('touchEnd',[]);await cdp.detach();
+}

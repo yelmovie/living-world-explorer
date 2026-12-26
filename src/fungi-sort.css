@@ -42,7 +42,7 @@
 .fungi-zone-chips{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;max-width:100%}
 .fungi-chip{display:flex;align-items:center;gap:6px;max-width:100%;padding:3px 12px 3px 3px;border-radius:999px;background:var(--stone-6);border:2px solid #9cc79f;font-size:clamp(15px,1.4vw,19px);font-weight:700;color:#2b4a33;box-shadow:0 3px 6px #2b1d1222}
 .fungi-chip>img{width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover}
-.fungi-chip>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fungi-chip>span{word-break:keep-all;overflow-wrap:anywhere;line-height:1.2}
 .fungi-chip.is-new{animation:fungi-pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes fungi-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 .fungi-sort.is-armed .venn-ring{animation:fungi-breathe 1.2s ease-in-out infinite}

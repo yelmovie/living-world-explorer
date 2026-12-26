@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {launchBrowser,navigate,readSaved,waitSaved,skipFilm} from './browser.mjs';
+import {launchBrowser,navigate,readSaved,waitSaved,skipFilm,twoFingerTap} from './browser.mjs';
 const base=process.env.APP_URL||'http://127.0.0.1:5358',out='.tmp/ui-review';await mkdir(out,{recursive:true});
 const browser=await launchBrowser(),results=[],reduced=process.env.DEFERRED_REDUCED==='1',resultFile=process.env.DEFERRED_RESULT||out+(reduced?'/deferred-villains-reduced.json':'/deferred-villains.json');
 try{for(const [width,height] of (process.env.DEFERRED_SIZES?JSON.parse(process.env.DEFERRED_SIZES):[[1643,809],[915,412]])){
@@ -20,7 +20,8 @@ try{for(const [width,height] of (process.env.DEFERRED_SIZES?JSON.parse(process.e
   await seek(1);await page.keyboard.down('ArrowLeft');await page.waitForTimeout(2000);await page.keyboard.up('ArrowLeft');assert.match(await page.locator('.map-encounter-status').innerText(),/이쪽 길은 막혀요/);assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('#app').getAttribute('inert'),null);await page.screenshot({path:`${out}/map-blocked-guide-${width}.png`});
   for(const [n,i] of [0,4,2,1,3].entries()){
    await seek(i);const attack=page.locator('.map-encounter-attack');
-   await attack.click();await waitSaved(page,s=>s.learner.mapHits?.['M'+(i+1)]===1);assert.equal(await page.locator('.rc-slot.is-filled').count(),n);
+   // 2026-12-26: at the pond ← is blocked, so one finger holds it while another taps 공격 (no click comes from a second finger).
+   if(i===1)await twoFingerTap(page,page.locator('[data-map-pad]').filter({hasText:'←'}),attack);else await attack.click();await waitSaved(page,s=>s.learner.mapHits?.['M'+(i+1)]===1);assert.equal(await page.locator('.rc-slot.is-filled').count(),n);
    await page.waitForTimeout(410);await page.keyboard.press('j');await waitSaved(page,s=>s.learner.mapHits?.['M'+(i+1)]===2);assert.equal(await page.locator('.rc-slot.is-filled').count(),n);
    await page.waitForTimeout(410);await attack.click();await waitSaved(page,s=>s.learner.mapHits?.['M'+(i+1)]===3);const take=page.getByRole('button',{name:'카드 보관함에 넣기',exact:true});await page.locator('.rc-take.is-ready').waitFor({timeout:45000}).catch(async error=>{console.log('CARD ANIMATION DIAGNOSTIC',await page.evaluate(()=>({hidden:document.hidden,animations:document.getAnimations().map(a=>({time:a.currentTime,state:a.playState,duration:a.effect?.getTiming().duration})),classes:document.querySelector('.rc-reveal')?.className})));throw error;});const takeBox=await take.boundingBox();assert.ok(takeBox);assert.equal(await take.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true);await page.mouse.click(takeBox.x+takeBox.width/2,takeBox.y+takeBox.height/2);await page.waitForFunction(n=>document.querySelectorAll('.rc-slot.is-filled').length===n,n+1,{timeout:7000});if(n===4){await page.waitForFunction(()=>document.activeElement?.textContent==='멋져요!');await page.keyboard.press('Enter');}await page.waitForFunction(()=>!document.querySelector('#app[inert]'));
    if(n===1){await page.reload();await page.locator('.map-find-foe').waitFor();assert.equal(await page.locator('.rc-slot.is-filled').count(),2);}

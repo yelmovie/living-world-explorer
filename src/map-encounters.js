@@ -157,8 +157,11 @@ export function mountMapEncounters({
     if(n===HITS&&requiredFoes>0&&stages.length===requiredFoes&&stages.every(s=>(saved[s.id]??record[s.id])===HITS))finaleAt=time+2920;
     if(last)update({...last,now:time});
   }
-  attack.addEventListener('click',hit,{signal});
-  attack.addEventListener('pointerdown',event=>event.stopPropagation(),{signal});
+  // 2026-12-26: attack as the finger lands (like 5번 8a67cb7): with a finger already on a direction button a second finger makes no click.
+  // The click that follows a one-finger tap is swallowed; a keyboard press (detail 0) still attacks.
+  let pressed=false;
+  attack.addEventListener('pointerdown',event=>{event.stopPropagation();if(event.button>0)return;pressed=true;hit();},{signal});
+  attack.addEventListener('click',event=>{if(event.detail>0&&pressed){pressed=false;return;}hit();},{signal});
   view?.addEventListener('keydown',event=>{
     if(!current||attack.hidden||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||paused()||
       !(event.code==='KeyJ'||event.code==='Space'))return;

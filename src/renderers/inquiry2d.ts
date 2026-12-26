@@ -262,7 +262,10 @@ export function mountInquiry(host:HTMLElement,task:InquiryTask,learner:InquiryRe
    pipette.on('dragend',()=>{if(this.pauseGuard()){if(pipette.active)pipette.setPosition(home.x,home.y);
    return;}
    if(record.sequence===2&&pipette.x>740&&pipette.y>200){record.sequence=3;
-   this.commit();}else if(pipette.active)pipette.setPosition(home.x,home.y);});
+   this.commit();}
+   // 2026-12-26: dipping the dropper into the pond (its tip, 105 below the middle, inside the water picture) takes a drop like a tap; the slide side stays apart.
+   else if(record.sequence<2&&record.assignments.site&&pipette.x>15&&pipette.x<740&&Math.abs(pipette.y+105-290)<216){record.sequence=2;this.commit();}
+   else if(pipette.active)pipette.setPosition(home.x,home.y);});
    pipette.on('pointerup',()=>{if(dragged||this.pauseGuard())return;if(!record.assignments.site){hooks.feedback('먼저 채집할 장소를 살펴봐요.');return;}if(record.sequence<2){record.sequence=2;this.commit();}});
    if(record.sequence===3)pipette.setVisible(false);
    if(record.assignments.site&&record.sequence<2){
