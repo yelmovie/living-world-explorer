@@ -70,7 +70,7 @@ export function normalizeMapHits(value,ids) {
  * only position the drawing and its accessible control. The caller owns save/reset.
  */
 export function mountMapEncounters({
-  host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,onPress=()=>{},
+  host,controls=host,stages,progress={},onSave=()=>{},blocked=()=>false,reduced=()=>false,
   clearStage=()=>null,requiredFoes=0,art,tone=()=>{},voice=null,palette='#a855f7',reach=90,contact=22,
 }) {
   const handles=new AbortController(),{signal}=handles;
@@ -160,9 +160,7 @@ export function mountMapEncounters({
   // 2026-12-26: attack as the finger lands (like 5번 8a67cb7): with a finger already on a direction button a second finger makes no click.
   // The click that follows a one-finger tap is swallowed; a keyboard press (detail 0) still attacks.
   let pressed=false;
-  attack.addEventListener('pointerdown',event=>{event.stopPropagation();if(event.button>0)return;pressed=true;
-    // A paused map keeps no villain in reach; after onPress resumes it, hit once the next frames picked the villain again.
-    if(onPress())requestAnimationFrame(()=>requestAnimationFrame(hit));else hit();},{signal});
+  attack.addEventListener('pointerdown',event=>{event.stopPropagation();if(event.button>0)return;pressed=true;hit();},{signal});
   attack.addEventListener('click',event=>{if(event.detail>0&&pressed){pressed=false;return;}hit();},{signal});
   view?.addEventListener('keydown',event=>{
     if(!current||attack.hidden||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||paused()||
@@ -200,7 +198,9 @@ export function mountMapEncounters({
       else if(animate){
         const alpha=foe.lastPatrolAt==null?.06:Math.min(.22,Math.max(.015,(now-foe.lastPatrolAt)/160));
         const target={x:foe.s.x+patrol.x*span,y:foe.s.y+patrol.y*span*.28};
-        foe.point={x:foe.point.x+(target.x-foe.point.x)*alpha,y:foe.point.y+(target.y-foe.point.y)*alpha};
+        const next={x:foe.point.x+(target.x-foe.point.x)*alpha,y:foe.point.y+(target.y-foe.point.y)*alpha};
+        // 2026-12-26 (like 14번 c0f9ee8): a villain in reach stays in reach while the hero stands; walking away lets it stroll as before.
+        if(distance(hero,foe.point)>reach||distance(hero,next)<=reach)foe.point=next;
       }
       foe.lastPatrolAt=now;
       const point=project(foe.point);

@@ -372,9 +372,8 @@ function map(ctx:Context){
  const encounters=mountMapEncounters({
   requiredFoes:0,host:camera,clearStage:()=>clearStage,stages:foesOn?mapVillainStages.filter((_,i)=>done[i]):[],progress:ctx.attempt.mapHits,
   onSave:patch=>{const won=wonRewardCards(ctx.attempt.mapHits,patch);if(won.length)cardWon=true;ctx.attempt.mapHits={...ctx.attempt.mapHits,...patch};refreshEncounterStatus();void save(state).then(showStorageWarning);won.forEach(awardCard);},
-  blocked:()=>disposed||mode!=='follow'||guided>=0||ctx.host.dataset.mapReady!=='true'||rewardCardDue(),
-  // 2026-12-26 (like 10번 1b02688): pressing 「공격」 drops a palm's drag and the hand mode it turned on; the hand button's mode stays.
-  onPress:()=>{if(!dragHand)return false;grab=undefined;camera.classList.remove('grabbing');setMode('follow',false);return true;},
+  // 2026-12-26: hand mode that a drag (a palm drifting 8px) turned on keeps the villains and 「공격」 on; the hand button's mode still pauses them.
+  blocked:()=>disposed||(mode!=='follow'&&!dragHand)||guided>=0||ctx.host.dataset.mapReady!=='true'||rewardCardDue(),
   reduced,art:{left:'assets/map-encounter/map-villain-poses-left.webp',frames:6,nativeFacing:1},palette:'#bd84ff',reach:102,contact:24,
   voice:text=>{playVoiceLine(text);},
   // 2026-11-19 sound pass 2 (celebration order): the last villain's card ends on the set-complete jingle, which is the
