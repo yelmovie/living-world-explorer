@@ -59,8 +59,8 @@ export function catchGame(stage:HTMLElement,r:InquiryRecord,changed:()=>void,roo
  }
  function drop(b:Bug,jar:string){
   if(disposed||!bugs.includes(b))return;const j=jarNodes.get(jar)!;
-  // While locked the bacterium goes back to the middle, still picked, and the jars wait for the look.
-  if(lock.locked){b.x=.5;b.y=.45;place(b);select(b,true);status.textContent=`${LOOK_NOTE} 빛나는 세균을 눌러 몸 모양을 살펴봐요.`;missed?.n.focus({preventScroll:true});return;}
+  // While locked a dropped bacterium stays where it swam (the glowing one keeps the middle, picked) and the jars wait for the look.
+  if(lock.locked){select(missed,true);status.textContent=`${LOOK_NOTE} 빛나는 세균을 눌러 몸 모양을 살펴봐요.`;missed?.n.focus({preventScroll:true});return;}
   select();
   if(b.kind.jar!==jar){r.misses++;changed();playEffect('retry');j.b.classList.remove('is-wrong');void j.b.offsetWidth;j.b.classList.add('is-wrong');b.x=.5;b.y=.45;place(b);
    lock.miss(b.kind.id);missed=b;select(b,true);paintMiss();

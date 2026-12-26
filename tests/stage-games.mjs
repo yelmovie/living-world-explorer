@@ -2,7 +2,7 @@
 // M3 bacteria lab games, M4 swipe and signal lamps, M4 time-lapse and wipe. Each is played by touch, including one wrong move
 // (Toto hint, nothing stored), and must open its discovery record by itself when finished.
 import assert from 'node:assert/strict';
-import {launchBrowser,navigate,teacherTools,waitSaved,linkCard,linkTarget,lockVisible} from './browser.mjs';
+import {launchBrowser,navigate,teacherTools,waitSaved,linkCard,linkTarget,lockVisible,lockTaps} from './browser.mjs';
 // Toto lines shown without a recording are reported (dev server only), not failed: new hint text can land before its voice.
 const missingVoice=new Set();
 import {inquiryTasks} from './curriculum.mjs';
@@ -23,7 +23,7 @@ try{
   const centre=async l=>{const b=await l.boundingBox();return [b.x+b.width/2,b.y+b.height/2];};
   const cdp=await context.newCDPSession(page);
   // 2026-12-26: a wrong move locks the choices until the glowing evidence is opened again (closed with 닫기).
-  const shot=async id=>{await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}: the look-again line and the glow are whole on screen`);if(process.env.LOCK_SHOTS)await page.screenshot({path:`${process.env.LOCK_SHOTS}/${width}x${height}-${id}.png`});};
+  const shot=async id=>{await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}: the look-again line and the glow are whole on screen`);const taps=await lockTaps(page);if(process.env.LOCK_TAPS)console.log('LOCK TAPS',`${width}x${height}`,id,taps.tapped);assert.deepEqual(taps.problems,[],`${width}x${height} ${id}: tapping an answer is not a look`);if(process.env.LOCK_SHOTS)await page.screenshot({path:`${process.env.LOCK_SHOTS}/${width}x${height}-${id}.png`});};
   const look=async target=>{await target.click();await page.locator('dialog.modal .look-closer').waitFor();await page.locator('dialog.modal .modal-close').click();await page.locator('dialog.modal').waitFor({state:'detached'});await page.waitForFunction(()=>!document.querySelector('.look-here'));};
   const swipe=async(a,b,c,d)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:a,y:b}]});for(let i=1;i<=10;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:a+(c-a)*i/10,y:b+(d-b)*i/10}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});};
   const drag=async(from,to)=>{const [a,b]=await centre(from),[c,d]=await centre(to);await swipe(a,b,c,d);};

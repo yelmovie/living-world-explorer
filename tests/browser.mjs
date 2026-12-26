@@ -58,3 +58,16 @@ export const lockVisible=page=>page.evaluate(()=>{
  const glow=[...document.querySelectorAll('.look-here')].filter(n=>n.getClientRects().length);
  return [...lines.length?[]:['no 빛나는 line'],...lines.filter(n=>cut(n)||!seen(n)).map(n=>'cut or covered: '+n.textContent.trim().slice(0,40)),...glow.length&&glow.some(n=>!cut(n,false)&&seen(n))?[]:['no whole glowing place']];
 });
+/** 2026-12-26: while locked, a tap where an answer is drawn must not land on the glowing look-again place (a click() call would not show it).
+ * Samples five points on every dimmed answer, then taps each answer's centre and checks the lock is unchanged. */
+export async function lockTaps(page){
+ const spots=await page.evaluate(()=>[...document.querySelectorAll('[data-lock-dim]')].filter(n=>n.getClientRects().length).map(n=>{const r=n.getBoundingClientRect();
+  const pts=[[.5,.5],[.15,.15],[.85,.15],[.15,.85],[.85,.85]].map(([fx,fy])=>[r.x+r.width*fx,r.y+r.height*fy]).filter(([x,y])=>x>=0&&y>=0&&x<innerWidth&&y<innerHeight);
+  return {name:(n.getAttribute('aria-label')||n.textContent).trim().replace(/\s+/g,' ').slice(0,24),pts,glow:pts.filter(([x,y])=>document.elementFromPoint(x,y)?.closest('.look-here')).length};}));
+ const problems=spots.filter(s=>s.glow).map(s=>`${s.name}: ${s.glow} point(s) on the glow`);
+ const glows=()=>page.locator('.look-here').count(),before=await glows();
+ for(const s of spots){if(!s.pts.length)continue;await page.mouse.click(...s.pts[0]);await page.waitForTimeout(120);
+  if(await page.locator('dialog[open]').count()){problems.push(`${s.name}: the tap opened a window`);await page.keyboard.press('Escape');}
+  if(await glows()!==before)problems.push(`${s.name}: the tap changed the lock`);}
+ return {tapped:spots.length,problems};
+}

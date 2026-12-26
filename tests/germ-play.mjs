@@ -24,7 +24,10 @@ export async function playGerm(page,id,{wrong=false,shot=async()=>{}}={}){
   const jarFor={round:'round',chain:'round',rod:'rod',tail:'rod',spiral:'spiral'};
   // Toto's recorded hint now comes when the glowing bacterium is looked at again, as the jars open.
   if(wrong){await page.locator('.catch-bug[data-bug=chain]').first().evaluate(n=>n.click());await page.locator('[data-jar=rod]').click();
-   await page.locator('.catch-jar[aria-disabled=true]').first().waitFor();await shot('M3-2');await page.locator('.catch-bug.look-here').evaluate(n=>n.click());await unlocked(page);hints.push(await toto(page));}
+   await page.locator('.catch-jar[aria-disabled=true]').first().waitFor();await shot('M3-2');
+   // 2026-12-26: while locked, dragging another bacterium to a jar must not cover the glowing one; then tap the glow where it is drawn.
+   const other=page.locator('.catch-bug:not(.look-here)').first();await other.evaluate(n=>n.click());{const [x,y]=await centre(other);const [jx,jy]=await centre(page.locator('[data-jar=spiral]'));await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(jx,jy,{steps:10});await page.mouse.up();}
+   await shot('M3-2-drag');await page.mouse.click(...await centre(page.locator('.catch-bug.look-here')));await unlocked(page);hints.push(await toto(page));}
   let dragged=false;
   for(let guard=0;guard<30;guard++){
    const counts=await page.locator('.catch-jar').evaluateAll(n=>Object.fromEntries(n.map(j=>[j.dataset.jar,Number(j.querySelector('.jar-count').textContent.split('/')[0])])));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {launchBrowser,button,navigate,teacherTools,waitSaved} from './browser.mjs';
+import {launchBrowser,button,navigate,teacherTools,waitSaved,lockTaps} from './browser.mjs';
 import {inquiryTasks,stageRoutes} from './curriculum.mjs';
 
 const base=process.env.APP_URL||'http://127.0.0.1:5176';
@@ -71,6 +71,7 @@ try{
      await page.locator(`[data-quiz-answer="${wrong.id}"]`).press('Enter');
      // 2026-12-26: a wrong answer locks both answers until the photo is opened large (keyboard here, Escape closes it).
      assert.match(await page.locator('.quiz-feedback').innerText(),/빛나는 곳/);
+     {const taps=await lockTaps(page);if(process.env.LOCK_TAPS)console.log('LOCK TAPS',`${width}x${height}`,'M1-1',taps.tapped);assert.deepEqual(taps.problems,[],`${width}x${height} M1-1: tapping an answer is not a look`);}
      assert.ok(await button(page,'다음 문제').isHidden(),'2026-11-16: next appears only for a solved question');
      await waitSaved(page,s=>s.preview.inquiry.records[task.id].assignments[item.id]===wrong.id);
      await open(page,task);

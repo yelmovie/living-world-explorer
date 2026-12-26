@@ -55,6 +55,7 @@ html:not(.reduced) .zoom-para{animation:zoom-beat .7s ease-in-out infinite alter
 .catch-bug{position:absolute;width:clamp(60px,8vw,96px);aspect-ratio:1;display:grid;place-items:center;padding:0;border:0;background:none;cursor:grab;touch-action:none;transition:filter .15s}
 .catch-bug img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 6px var(--ink-1000-a20))}
 .catch-bug[data-bug=round] img{width:60%}
+.catch-bug.look-here{z-index:5}
 .catch-bug.is-picked{z-index:4;filter:drop-shadow(0 0 6px var(--ochre-208))}
 .catch-bug.is-picked::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:3px dashed var(--ochre-208)}
 .catch-bug.is-drag-source{opacity:.2}

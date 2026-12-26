@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget,tapMoved,lockVisible} from './browser.mjs';
+import {launchBrowser,waitForScene,button,navigate,teacherTools,readSaved,waitSaved,setRange,skipFilm,linkCard,linkTarget,tapMoved,lockVisible,lockTaps} from './browser.mjs';
 import {playGerm} from './germ-play.mjs';
 import {yogurtRegressions} from './yogurt-regression.mjs';
 import {inquiryTasks,stageRoutes,names} from './curriculum.mjs';
@@ -73,7 +73,7 @@ async function connectAll(task){
 }
 async function mark(x,y){const dialog=await alternative();await setRange(page,'표시 가로 위치',x);await setRange(page,'표시 세로 위치',y);await dialog.getByRole('button',{name:'이 위치 표시',exact:true}).click();await dialog.getByRole('button',{name:'닫기',exact:true}).click();}
 /** 2026-12-26: the locked screen at both review sizes: the 「빛나는」 line and the glow whole on screen, then back to 1280×800. */
-async function lockShots(id){for(const [width,height] of [[1280,800],[1024,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}`);await page.screenshot({path:`.tmp/sc8-1226/shots/${width}x${height}-${id}.png`});}await page.setViewportSize({width:1280,height:800});}
+async function lockShots(id){for(const [width,height] of [[1280,800],[1024,768]]){await page.setViewportSize({width,height});await page.waitForTimeout(900);assert.deepEqual(await lockVisible(page),[],`${width}x${height} ${id}`);const taps=await lockTaps(page);if(process.env.LOCK_TAPS)console.log('LOCK TAPS',`${width}x${height}`,id,taps.tapped);assert.deepEqual(taps.problems,[],`${width}x${height} ${id} taps`);await page.screenshot({path:`.tmp/sc8-1226/shots/${width}x${height}-${id}.png`});}await page.setViewportSize({width:1280,height:800});}
 async function completeTask(task,replay=false){
  await page.getByRole('heading',{name:task.title,exact:true}).waitFor();await waitForScene(page,'.expedition-canvas-host');
  const board=await playBoard(task);
